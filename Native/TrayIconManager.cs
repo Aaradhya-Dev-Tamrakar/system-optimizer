@@ -72,13 +72,13 @@ namespace WinGovernor.Native
         private IntPtr _hWnd;
         private IntPtr _hIcon;
         private bool _isAdded;
-        private readonly ContextMenu _contextMenu;
+        private ContextMenu _contextMenu;
         private HwndSource? _hwndSource;
 
         public event Action? OnQuickCleanRequested;
         public event Action<BoostProfile>? OnProfileRequested;
 
-        private readonly TextBlock _statusText = new();
+        private TextBlock _statusText = new();
         private readonly System.Collections.Generic.Dictionary<BoostProfile, MenuItem> _profileItems = new();
         private BoostProfile _activeProfile = BoostProfile.None;
         private double _cpu = -1, _ram;
@@ -86,6 +86,16 @@ namespace WinGovernor.Native
         public TrayIconManager(Window window)
         {
             _window = window;
+            _contextMenu = CreateContextMenu();
+            // A closed ContextMenu is outside every logical tree and misses theme resource updates, so rebuild it.
+            ThemeService.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(AppTheme _)
+        {
+            _contextMenu.IsOpen = false;
+            _statusText = new TextBlock();
+            _profileItems.Clear();
             _contextMenu = CreateContextMenu();
         }
 
@@ -261,7 +271,7 @@ namespace WinGovernor.Native
                 Application.Current.Shutdown();
             }));
 
-            SetActiveProfile(BoostProfile.None);
+            SetActiveProfile(_activeProfile);
             return menu;
         }
 
@@ -343,6 +353,7 @@ namespace WinGovernor.Native
         {
             if (disposing)
             {
+                ThemeService.ThemeChanged -= OnThemeChanged;
                 if (_hwndSource != null)
                 {
                     try

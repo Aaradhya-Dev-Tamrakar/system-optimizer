@@ -387,7 +387,7 @@ namespace WinGovernor.Views
                 var primaryBrush = GetBrush("AccentPrimary", "#3B82F6");
                 var borderCard = GetBrush("BorderCard", "#1E293B");
                 var bgCard = GetBrush("BgCard", "#131926");
-                var dangerBrush = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFrom("#E11D48")!;
+                var dangerBrush = GetBrush("AccentRed", "#A8261E");
 
                 // Reset badges and borders
                 BadgeGameActive.Visibility = Visibility.Collapsed;

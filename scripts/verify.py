@@ -110,7 +110,9 @@ def check_theme_contrast():
 
     texts = ("TextPrimary", "TextSecondary", "TextMuted", "AccentPrimary", "AccentCyan",
              "AccentGreen", "AccentRed", "AccentOrange", "AccentYellow")
-    grounds = ("BgDark", "BgCard", "BgSidebar", "BgCardSubtle")
+    grounds = ("BgDark", "BgCard", "BgSidebar", "BgCardSubtle", "BgCardHover")
+    badges = (("AccentPrimary", "BadgeBgPrimary"), ("AccentGreen", "BadgeBgSuccess"),
+              ("AccentRed", "BadgeBgDanger"), ("AccentOrange", "BadgeBgWarning"))
     fails = []
     for name, p in palettes.items():
         for fg in texts:
@@ -118,6 +120,10 @@ def check_theme_contrast():
                 r = ratio(p[fg], p[bg])
                 if r < 4.5:
                     fails.append(f"{name}: {fg} on {bg} = {r:.2f}")
+        for fg, bg in badges:
+            r = ratio(p[fg], p[bg])
+            if r < 4.5:
+                fails.append(f"{name}: {fg} on {bg} = {r:.2f}")
         for fill in ("AccentFill", "AccentFillHover"):
             r = ratio("#FFFFFF", p[fill])
             if r < 4.5:
@@ -127,7 +133,7 @@ def check_theme_contrast():
         for x in fails:
             print(f"  {x}")
         return False
-    print(f"  [PASS] {len(texts) * len(grounds) * 2 + 4} text/background pairs clear 4.5:1 in both themes.")
+    print(f"  [PASS] {(len(texts) * len(grounds) + len(badges) + 2) * 2} text/background pairs clear 4.5:1 in both themes.")
     return True
 
 def main():

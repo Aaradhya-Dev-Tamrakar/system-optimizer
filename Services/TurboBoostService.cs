@@ -12,12 +12,15 @@ namespace WinGovernor.Services
         None,
         GameMode,
         WorkMode,
-        StudyMode
+        StudyMode,
+        CallMode,
+        IdleMode
     }
 
     public class TurboBoostService
     {
         private readonly RamOptimizerService _ramOptimizer;
+        private readonly CpuOptimizerService? _cpuOptimizer;
         private readonly SemaphoreSlim _gate = new(1, 1);
         private readonly object _servicesLock = new();
 
@@ -56,6 +59,41 @@ namespace WinGovernor.Services
             "SysMain"
         ];
 
+        // Services to suppress in Online Call Mode (WhatsApp, Zoom, Teams, Meet)
+        // Pauses bandwidth-hogging updaters & disk/CPU indexers without touching audio/network stack
+        private static readonly string[] CallModeServices =
+        [
+            "DiagTrack",
+            "SysMain",
+            "WSearch",
+            "WerSvc",
+            "MapsBroker",
+            "BITS",
+            "DoSvc",
+            "XblAuthManager",
+            "XboxGipSvc",
+            "XboxNetApiSvc"
+        ];
+
+        // Communication / call processes to prioritize during Call Mode
+        private static readonly string[] CallAppProcessNames =
+        [
+            "WhatsApp", "WhatsApp.Root", "Zoom", "Teams", "ms-teams", "Discord"
+        ];
+
+        // Services to suppress in Idle State Mode (low-power & quiet cooldown)
+        private static readonly string[] IdleModeServices =
+        [
+            "DiagTrack",
+            "SysMain",
+            "WSearch",
+            "WerSvc",
+            "MapsBroker",
+            "XblAuthManager",
+            "XboxGipSvc",
+            "XboxNetApiSvc"
+        ];
+
         // Idle background updater workers to terminate
         private static readonly string[] BloatProcessNames =
         [
@@ -73,13 +111,15 @@ namespace WinGovernor.Services
 
         public BoostProfile ActiveProfile { get; private set; } = BoostProfile.None;
         private readonly List<string> _temporarilyStoppedServices = new();
+        private readonly List<(int Pid, ProcessPriorityClass PreviousPriority)> _boostedCallProcesses = new();
 
         public event Action<BoostProfile>? OnProfileChanged;
         public event Action<string>? OnLogMessage;
 
-        public TurboBoostService(RamOptimizerService ramOptimizer)
+        public TurboBoostService(RamOptimizerService ramOptimizer, CpuOptimizerService? cpuOptimizer = null)
         {
             _ramOptimizer = ramOptimizer;
+            _cpuOptimizer = cpuOptimizer;
         }
 
         public async Task<bool> ActivateBoostAsync(BoostProfile profile)
@@ -110,6 +150,8 @@ namespace WinGovernor.Services
                         BoostProfile.GameMode => GameModeServices,
                         BoostProfile.WorkMode => WorkModeServices,
                         BoostProfile.StudyMode => StudyModeServices,
+                        BoostProfile.CallMode => CallModeServices,
+                        BoostProfile.IdleMode => IdleModeServices,
                         _ => Array.Empty<string>()
                     };
 
@@ -183,6 +225,58 @@ namespace WinGovernor.Services
                         OnLogMessage?.Invoke($"🧹 Terminated {killedCount} {label}");
                     }
 
+                    // 2b. Prioritize active call applications in Call Mode
+                    if (profile == BoostProfile.CallMode)
+                    {
+                        int boostedCount = 0;
+                        lock (_servicesLock)
+                        {
+                            _boostedCallProcesses.Clear();
+                        }
+
+                        foreach (var procName in CallAppProcessNames)
+                        {
+                            try
+                            {
+                                var procs = Process.GetProcessesByName(procName);
+                                foreach (var p in procs)
+                                {
+                                    try
+                                    {
+                                        var prev = p.PriorityClass;
+                                        if (prev == ProcessPriorityClass.Normal || prev == ProcessPriorityClass.BelowNormal)
+                                        {
+                                            p.PriorityClass = ProcessPriorityClass.AboveNormal;
+                                            lock (_servicesLock)
+                                            {
+                                                _boostedCallProcesses.Add((p.Id, prev));
+                                            }
+                                            boostedCount++;
+                                        }
+                                    }
+                                    catch { }
+                                    finally
+                                    {
+                                        p.Dispose();
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (boostedCount > 0)
+                        {
+                            OnLogMessage?.Invoke($"📞 Elevated {boostedCount} call app process(es) to AboveNormal priority.");
+                        }
+                    }
+
+                    // 2c. Engage EcoQoS on background CPU hogs in Idle Mode
+                    if (profile == BoostProfile.IdleMode && _cpuOptimizer != null)
+                    {
+                        var cpuResult = _cpuOptimizer.CleanCpuBusyProcesses(1.0);
+                        OnLogMessage?.Invoke($"🌙 Idle EcoQoS: {cpuResult.Summary}");
+                    }
+
                     // 3. Heavy RAM Deep Clean
                     long freedBytes = _ramOptimizer.DeepCleanRam();
                     double freedMB = (double)freedBytes / (1024 * 1024);
@@ -226,10 +320,13 @@ namespace WinGovernor.Services
             await Task.Run(() =>
             {
                 List<string> servicesToRestore;
+                List<(int Pid, ProcessPriorityClass PreviousPriority)> procsToRestore;
                 lock (_servicesLock)
                 {
                     servicesToRestore = new List<string>(_temporarilyStoppedServices);
                     _temporarilyStoppedServices.Clear();
+                    procsToRestore = new List<(int, ProcessPriorityClass)>(_boostedCallProcesses);
+                    _boostedCallProcesses.Clear();
                 }
 
                 // 1. Restore services
@@ -243,6 +340,20 @@ namespace WinGovernor.Services
                             sc.Start();
                             sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(2));
                             OnLogMessage?.Invoke($"▶️ Restored service: {svcName}");
+                        }
+                    }
+                    catch { }
+                }
+
+                // 2. Restore call process priorities
+                foreach (var (pid, prevPriority) in procsToRestore)
+                {
+                    try
+                    {
+                        using var p = Process.GetProcessById(pid);
+                        if (!p.HasExited)
+                        {
+                            p.PriorityClass = prevPriority;
                         }
                     }
                     catch { }

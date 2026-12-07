@@ -40,3 +40,6 @@ ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
+
+# WPF markup-compile temp project left by interrupted builds
+*_wpftmp.csproj

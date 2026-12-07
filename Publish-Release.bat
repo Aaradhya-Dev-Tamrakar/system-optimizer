@@ -8,7 +8,7 @@ echo    Target: Windows 10 ^& Windows 11 (64-bit, Zero-Dependency)
 echo ======================================================================
 echo.
 echo [*] Publishing self-contained single-file binary for win-x64...
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o "%~dp0bin\Publish\win-x64"
+dotnet publish "%~dp0WinGovernor.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o "%~dp0bin\Publish\win-x64"
 
 if %errorlevel% neq 0 (
     echo.

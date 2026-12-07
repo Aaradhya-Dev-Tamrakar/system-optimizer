@@ -44,8 +44,26 @@ namespace WinGovernor.Services
                 catch { }
             }
         }
-        public double AutoCleanThresholdPercent { get; set; } = 85.0; // Clean when RAM > 85% used
-        public double AutoCleanStandbyThresholdGB { get; set; } = 3.0; // or Standby > 3 GB
+        // All triggers are shares of total RAM so they behave the same on 8 GB and 32 GB machines.
+        public double AutoCleanThresholdPercent { get; set; } = 85.0;    // in-use RAM
+        public double AutoCleanStandbyPercent { get; set; } = 20.0;      // standby cache (~3.2 GB on 16 GB)
+        public double AutoCleanLowFreePercent { get; set; } = 5.0;       // free RAM nearly gone...
+        public double AutoCleanMinStandbyPercent { get; set; } = 5.0;    // ...and enough cache to be worth purging
+
+        /// <summary>
+        /// Standby counts as available, so in-use can stay under its threshold while free RAM hits zero;
+        /// the low-free trigger covers that, gated on standby so a RAM-full machine doesn't purge every tick for nothing.
+        /// </summary>
+        public bool ShouldAutoClean(MemoryMetrics m) =>
+            m.InUsePercent >= AutoCleanThresholdPercent ||
+            m.StandbyPercent >= AutoCleanStandbyPercent ||
+            (m.FreePercent < AutoCleanLowFreePercent && m.StandbyPercent >= AutoCleanMinStandbyPercent);
+
+        public string DescribeAutoCleanTriggers(double totalGB) =>
+            $"When enabled, WinGovernor purges the standby cache whenever In-Use RAM exceeds {AutoCleanThresholdPercent:F0}%, " +
+            $"Standby cache exceeds {AutoCleanStandbyPercent:F0}% of RAM ({totalGB * AutoCleanStandbyPercent / 100:F1} GB), " +
+            $"or Free RAM drops below {AutoCleanLowFreePercent:F0}% ({totalGB * AutoCleanLowFreePercent / 100:F1} GB) while cache can still be freed, " +
+            "preventing hitching and stutter in demanding workloads.";
 
         public event Action<long>? OnAutoCleanPerformed;
 
@@ -69,8 +87,7 @@ namespace WinGovernor.Services
             try
             {
                 var metrics = GetMemoryMetrics();
-                bool needClean = (metrics.InUsePercent >= AutoCleanThresholdPercent) || 
-                                 (metrics.StandbyGB >= AutoCleanStandbyThresholdGB);
+                bool needClean = ShouldAutoClean(metrics);
 
                 if (needClean)
                 {

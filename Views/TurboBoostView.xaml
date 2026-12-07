@@ -455,7 +455,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="When enabled, WinGovernor automatically invokes kernel standby purges whenever In-Use RAM exceeds 85% or Standby cache exceeds 3.0 GB, preventing hitching and stutter in demanding workloads." 
+                    <TextBlock x:Name="TxtAutoCleanInfo" Text="When enabled, WinGovernor purges the standby cache when RAM runs low." 
                                FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,16" TextWrapping="Wrap"/>
 
                     <!-- Activity Log -->

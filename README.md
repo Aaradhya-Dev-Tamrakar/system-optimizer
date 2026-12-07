@@ -22,9 +22,9 @@ irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/mai
 
 Or download the exe directly:
 
-**[WinGovernor.exe (v2.0.0)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.0.0/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
+**[WinGovernor.exe (v2.1.0)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.1.0/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
 
-- Release notes: [v2.0.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.0.0)
+- Release notes: [v2.1.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.1.0)
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
 
 ---
@@ -58,7 +58,8 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Auto-tamer**, on by default, puts hogs in EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) at Idle priority.
 
 ### 4. Startup and registry tweaks
-- **Auto-start.** A scheduled task starts WinGovernor at logon, minimized to the tray and with highest privileges.
+- **Auto-start.** A scheduled task starts WinGovernor at logon with highest privileges. It starts hidden in the tray; the window is never shown at boot.
+- **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy.
 - **Tweaks.** Each one has its own switch:
 
 | Tweak | Effect |
@@ -136,10 +137,10 @@ To tune services without the GUI, right-click **`Run-Optimization.bat`** → **R
 
 ```
 system-optimizer/
-├── App.xaml / App.xaml.cs        # Theme resources, startup, newest-build relaunch
+├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net8.0-windows WPF, v2.0.0
+├── WinGovernor.csproj            # net8.0-windows WPF, v2.1.0
 ├── Assets/                       # App icon (ico/png) and logo.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling
@@ -158,6 +159,7 @@ system-optimizer/
 │   ├── StartupManagerService.cs  # Logon scheduled task (self-healing)
 │   ├── HungProcessWatchdogService.cs # IsHungAppWindow polling and events
 │   ├── PowerPlanService.cs       # Power plan list and switch
+│   ├── UpdateService.cs          # GitHub Releases check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
 ├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView
 ├── Run.bat / Publish-Release.bat # Build-and-launch / release publisher

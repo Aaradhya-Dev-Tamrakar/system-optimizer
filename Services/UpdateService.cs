@@ -101,7 +101,8 @@ namespace WinGovernor.Services
                 try { File.Delete(staged); } catch { }
             }
 
-            Process.Start(new ProcessStartInfo { FileName = current, UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(current)! });
+            // --replace: the new copy must close this one instead of handing off to it.
+            Process.Start(new ProcessStartInfo { FileName = current, Arguments = "--replace", UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(current)! });
         }
     }
 }

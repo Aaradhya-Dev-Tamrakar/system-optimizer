@@ -14,6 +14,14 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 
 ## Download
 
+**Quick install** (PowerShell, no admin needed). Downloads the latest release, checks its SHA-256, installs to `%LOCALAPPDATA%\Programs\WinGovernor` and adds a Start Menu shortcut. Run it again to reinstall; after that, the app updates itself from the download button in its title bar.
+
+```powershell
+irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
+```
+
+Or download the exe directly:
+
 **[WinGovernor.exe (v2.0.0)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.0.0/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
 
 - Release notes: [v2.0.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.0.0)

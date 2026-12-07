@@ -52,7 +52,7 @@
                 
                 <!-- Batch Tweak Buttons -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="✨ Apply All" Style="{StaticResource PrimaryButton}" Padding="12,5" FontSize="11" Margin="0,0,8,0" Click="BtnApplyAll_Click"/>
+                    <Button Content="Apply All" Style="{StaticResource PrimaryButton}" Padding="12,5" FontSize="11" Margin="0,0,8,0" Click="BtnApplyAll_Click"/>
                     <Button Content="↺ Revert All" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11" Click="BtnRevertAll_Click"/>
                 </StackPanel>
             </Grid>

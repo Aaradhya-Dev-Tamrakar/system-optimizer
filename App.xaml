@@ -3,74 +3,72 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- ============================================================ -->
-        <!-- Deep Obsidian Slate & Precision Modern Azure Palette         -->
-        <!-- Professional Grade / Eye-Pleasing Balanced Contrast          -->
-        <!-- ============================================================ -->
-        <SolidColorBrush x:Key="BgDark" Color="#0A0D14"/>
-        <SolidColorBrush x:Key="BgSidebar" Color="#0E131D"/>
-        <SolidColorBrush x:Key="BgCard" Color="#131926"/>
-        <SolidColorBrush x:Key="BgCardHover" Color="#1A2234"/>
-        <SolidColorBrush x:Key="BgCardSubtle" Color="#0D121B"/>
-        <SolidColorBrush x:Key="BgSurface" Color="#161E2D"/>
-        
-        <!-- Precision Specular Borders -->
-        <SolidColorBrush x:Key="BorderSubtle" Color="#172030"/>
-        <SolidColorBrush x:Key="BorderCard" Color="#1E293B"/>
-        <SolidColorBrush x:Key="BorderCardHover" Color="#334155"/>
-        <SolidColorBrush x:Key="BorderCardActive" Color="#475569"/>
-
-        <!-- Professional Grade Balanced Accents -->
+        <!-- Design-time defaults = ThemeService Dark palette (overwritten at runtime) -->
+        <SolidColorBrush x:Key="BgDark" Color="#0A0D12"/>
+        <SolidColorBrush x:Key="BgSidebar" Color="#0F141C"/>
+        <SolidColorBrush x:Key="BgCard" Color="#141923"/>
+        <SolidColorBrush x:Key="BgCardHover" Color="#19202C"/>
+        <SolidColorBrush x:Key="BgCardSubtle" Color="#0C1017"/>
+        <SolidColorBrush x:Key="BgSurface" Color="#19202C"/>
+        <SolidColorBrush x:Key="BgCardActive" Color="#16223A"/>
+        <SolidColorBrush x:Key="BorderSubtle" Color="#1E2736"/>
+        <SolidColorBrush x:Key="BorderCard" Color="#1E2736"/>
+        <SolidColorBrush x:Key="BorderCardHover" Color="#2D3A50"/>
+        <SolidColorBrush x:Key="BorderCardActive" Color="#3B4A63"/>
         <SolidColorBrush x:Key="AccentPrimary" Color="#3B82F6"/>
-        <SolidColorBrush x:Key="AccentPrimaryHover" Color="#2563EB"/>
+        <SolidColorBrush x:Key="AccentPrimaryHover" Color="#60A5FA"/>
         <SolidColorBrush x:Key="AccentPrimaryDark" Color="#1D4ED8"/>
-        <SolidColorBrush x:Key="AccentCyan" Color="#06B6D4"/>
+        <SolidColorBrush x:Key="AccentFill" Color="#2563EB"/>
+        <SolidColorBrush x:Key="AccentFillHover" Color="#1D4ED8"/>
+        <SolidColorBrush x:Key="AccentCyan" Color="#D4A85A"/>
         <SolidColorBrush x:Key="AccentBlue" Color="#60A5FA"/>
-        <SolidColorBrush x:Key="AccentIndigo" Color="#6366F1"/>
-        <SolidColorBrush x:Key="AccentPurple" Color="#8B5CF6"/>
-        <SolidColorBrush x:Key="AccentGreen" Color="#10B981"/>
+        <SolidColorBrush x:Key="AccentIndigo" Color="#5B7BB4"/>
+        <SolidColorBrush x:Key="AccentPurple" Color="#5B7BB4"/>
+        <SolidColorBrush x:Key="AccentGreen" Color="#22C55E"/>
         <SolidColorBrush x:Key="AccentYellow" Color="#EAB308"/>
         <SolidColorBrush x:Key="AccentOrange" Color="#F59E0B"/>
-        <SolidColorBrush x:Key="AccentRed" Color="#F43F5E"/>
-
-        <!-- Harmonious Tinted Well & Badge Backgrounds -->
-        <SolidColorBrush x:Key="BadgeBgPrimary" Color="#0F2238"/>
-        <SolidColorBrush x:Key="BadgeBorderPrimary" Color="#1B3B60"/>
-        <SolidColorBrush x:Key="BadgeBgSuccess" Color="#0B271E"/>
-        <SolidColorBrush x:Key="BadgeBorderSuccess" Color="#144A37"/>
-        <SolidColorBrush x:Key="BadgeBgWarning" Color="#291E0E"/>
-        <SolidColorBrush x:Key="BadgeBorderWarning" Color="#4D3819"/>
-        <SolidColorBrush x:Key="BadgeBgDanger" Color="#2A1319"/>
-        <SolidColorBrush x:Key="BadgeBorderDanger" Color="#501E29"/>
-        <SolidColorBrush x:Key="BadgeBgInfo" Color="#171B38"/>
-        <SolidColorBrush x:Key="BadgeBorderInfo" Color="#2B3264"/>
-        <SolidColorBrush x:Key="BadgeBgDefault" Color="#131824"/>
-        <SolidColorBrush x:Key="BadgeBorderDefault" Color="#212C3E"/>
-
-        <!-- Typography Hierarchy (Anti-Glare, High-Legibility) -->
-        <SolidColorBrush x:Key="TextPrimary" Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="AccentRed" Color="#EF4444"/>
+        <SolidColorBrush x:Key="BadgeBgPrimary" Color="#0F1F3A"/>
+        <SolidColorBrush x:Key="BadgeBorderPrimary" Color="#1E3A66"/>
+        <SolidColorBrush x:Key="BadgeBgSuccess" Color="#0B2618"/>
+        <SolidColorBrush x:Key="BadgeBorderSuccess" Color="#14532D"/>
+        <SolidColorBrush x:Key="BadgeBgWarning" Color="#2A1F0A"/>
+        <SolidColorBrush x:Key="BadgeBorderWarning" Color="#5C4310"/>
+        <SolidColorBrush x:Key="BadgeBgDanger" Color="#2A1215"/>
+        <SolidColorBrush x:Key="BadgeBorderDanger" Color="#5C1F24"/>
+        <SolidColorBrush x:Key="BadgeBgInfo" Color="#121A2B"/>
+        <SolidColorBrush x:Key="BadgeBorderInfo" Color="#26344D"/>
+        <SolidColorBrush x:Key="BadgeBgDefault" Color="#141923"/>
+        <SolidColorBrush x:Key="BadgeBorderDefault" Color="#1E2736"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#F1F5F9"/>
         <SolidColorBrush x:Key="TextSecondary" Color="#94A3B8"/>
-        <SolidColorBrush x:Key="TextMuted" Color="#64748B"/>
-        <SolidColorBrush x:Key="TextDisabled" Color="#75715E"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#808A99"/>
+        <SolidColorBrush x:Key="TextDisabled" Color="#5B6575"/>
+        <SolidColorBrush x:Key="DangerHoverBg" Color="#3A161B"/>
+        <SolidColorBrush x:Key="ScrollThumb" Color="#2D3A50"/>
+        <SolidColorBrush x:Key="ScrollThumbHover" Color="#3B4A63"/>
 
-        <!-- Theme-only keys (all brush values are overwritten at runtime by ThemeService) -->
-        <SolidColorBrush x:Key="BgCardActive" Color="#2E2429"/>
-        <SolidColorBrush x:Key="DangerHoverBg" Color="#4A2126"/>
-        <SolidColorBrush x:Key="ScrollThumb" Color="#3E3D32"/>
-        <SolidColorBrush x:Key="ScrollThumbHover" Color="#55533F"/>
+        <!-- Line icon glyph (Segoe Fluent Icons on Win11, MDL2 Assets on Win10) -->
+        <Style x:Key="IconGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
 
         <!-- Rounded Card Style with Subtle Elevation -->
         <Style x:Key="CardPanel" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource BgCard}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="18"/>
         </Style>
 
-        <!-- Primary Button (Precision Electric Azure with Crisp White Text) -->
+        <!-- Primary Button (Cobalt fill, white label 5.2:1) -->
         <Style x:Key="PrimaryButton" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource AccentPrimary}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="13"/>
@@ -85,8 +83,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Opacity" Value="0.95"/>
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource AccentPrimaryHover}"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource AccentFillHover}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="border" Property="Opacity" Value="0.85"/>
@@ -200,7 +197,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="btnBorder" Property="Background" Value="#E11D48"/>
+                                <Setter TargetName="btnBorder" Property="Background" Value="#C42B1C"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -288,7 +285,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="chipBorder" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" CornerRadius="14" Padding="10,4">
+                        <Border x:Name="chipBorder" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" CornerRadius="6" Padding="10,4">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>

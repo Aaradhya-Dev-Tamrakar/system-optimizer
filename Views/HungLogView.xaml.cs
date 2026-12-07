@@ -73,7 +73,7 @@ namespace WinGovernor.Views
             _watchdog.OnHungKilled += (r) => Dispatcher.Invoke(() =>
             {
                 if (_refreshTimer.IsEnabled) RefreshData();
-                OnStatusNotification?.Invoke($"💀 Terminated hung process: {r.ProcessName} (PID {r.PID}) — {r.WorkingSetMB:F0} MB freed");
+                OnStatusNotification?.Invoke($"Terminated hung process: {r.ProcessName} (PID {r.PID}) — {r.WorkingSetMB:F0} MB freed");
             });
 
             RefreshData();
@@ -107,7 +107,7 @@ namespace WinGovernor.Views
             }
         }
 
-        private async void RefreshData()
+        public async void RefreshData()
         {
             try
             {
@@ -227,11 +227,11 @@ namespace WinGovernor.Views
                 RefreshData();
                 if (killed > 0)
                 {
-                    OnStatusNotification?.Invoke($"💀 Terminated {killed} frozen process{(killed > 1 ? "es" : "")}");
+                    OnStatusNotification?.Invoke($"Terminated {killed} frozen process{(killed > 1 ? "es" : "")}");
                 }
                 else
                 {
-                    OnStatusNotification?.Invoke("⚠️ No processes could be terminated (protected or already exited)");
+                    OnStatusNotification?.Invoke("▲ No processes could be terminated (protected or already exited)");
                 }
             }
         }
@@ -244,7 +244,7 @@ namespace WinGovernor.Views
                 RefreshData();
                 if (!killed)
                 {
-                    OnStatusNotification?.Invoke($"⚠️ Could not terminate PID {pid} (protected or already exited)");
+                    OnStatusNotification?.Invoke($"▲ Could not terminate PID {pid} (protected or already exited)");
                 }
             }
         }
@@ -279,11 +279,11 @@ namespace WinGovernor.Views
             {
                 if (_watchdog.ExportCsv(dialog.FileName))
                 {
-                    OnStatusNotification?.Invoke($"📥 Exported hung process log to {Path.GetFileName(dialog.FileName)}");
+                    OnStatusNotification?.Invoke($"Exported hung process log to {Path.GetFileName(dialog.FileName)}");
                 }
                 else
                 {
-                    MessageBox.Show("Failed to export CSV file. The file may be currently open in another application.", "Export Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    OnStatusNotification?.Invoke("▲ CSV export failed. The file may be open in another application.");
                 }
             }
         }
@@ -300,7 +300,7 @@ namespace WinGovernor.Views
             {
                 _watchdog.ClearLog();
                 RefreshData();
-                OnStatusNotification?.Invoke("🗑️ Hung process log cleared");
+                OnStatusNotification?.Invoke("Hung process log cleared");
             }
         }
 

@@ -32,22 +32,22 @@ namespace WinGovernor.Views
                 Dispatcher.Invoke(() =>
                 {
                     double mb = freed / (1024.0 * 1024.0);
-                    LogMessage($"⚡ [Auto-Watchdog] Purged {mb:F0} MB of standby memory silently.");
+                    LogMessage($"[Auto-Watchdog] Purged {mb:F0} MB of standby memory silently.");
                 });
             };
             _cpuOptimizer.OnCpuAutoTamed += (res) =>
             {
                 Dispatcher.Invoke(() =>
                 {
-                    LogMessage($"❄️ [Auto-Watchdog] {res.Summary}");
-                    OnStatusNotification?.Invoke($"❄️ CPU Auto-Tamed: {res.TamedCount} background hogs calmed!");
+                    LogMessage($"[Auto-Watchdog] {res.Summary}");
+                    OnStatusNotification?.Invoke($"Auto-tame: {res.TamedCount} background processes set to EcoQoS.");
                 });
             };
             _cpuOptimizer.OnCpuCleanPerformed += (res) =>
             {
                 Dispatcher.Invoke(() =>
                 {
-                    LogMessage($"⚡ [CPU Clean] {res.Summary}");
+                    LogMessage($"[CPU Clean] {res.Summary}");
                 });
             };
 
@@ -97,12 +97,12 @@ namespace WinGovernor.Views
                 if (ok)
                 {
                     string name = TxtActivePowerPlan.Text.Replace("Active: ", "");
-                    LogMessage($"⚡ Power plan switched to {name}.");
-                    OnStatusNotification?.Invoke($"⚡ Power plan: {name}");
+                    LogMessage($"Power plan switched to {name}.");
+                    OnStatusNotification?.Invoke($"Power plan: {name}");
                 }
                 else
                 {
-                    OnStatusNotification?.Invoke("⚠️ Could not switch power plan.");
+                    OnStatusNotification?.Invoke("▲ Could not switch power plan.");
                 }
             }
         }
@@ -126,7 +126,7 @@ namespace WinGovernor.Views
             }
         }
 
-        private void UpdateMemoryUi()
+        public void UpdateMemoryUi()
         {
             var metrics = _ramOptimizer.GetMemoryMetrics();
 
@@ -209,12 +209,12 @@ namespace WinGovernor.Views
                 else
                 {
                     await _turboBoost.ActivateBoostAsync(BoostProfile.GameMode);
-                    OnStatusNotification?.Invoke("🔥 Game Boost Activated! System is fully optimized.");
+                    OnStatusNotification?.Invoke("Game Boost active: telemetry, SuperFetch and indexing paused, standby RAM purged.");
                 }
             }
             catch (Exception ex)
             {
-                OnStatusNotification?.Invoke($"⚠️ Could not activate Game Boost: {ex.Message}");
+                OnStatusNotification?.Invoke($"▲ Could not activate Game Boost: {ex.Message}");
             }
         }
 
@@ -229,12 +229,12 @@ namespace WinGovernor.Views
                 else
                 {
                     await _turboBoost.ActivateBoostAsync(BoostProfile.WorkMode);
-                    OnStatusNotification?.Invoke("💼 Work Boost Activated! Memory primed for heavy tasks.");
+                    OnStatusNotification?.Invoke("Work Boost active: idle working sets trimmed, standby list cleared.");
                 }
             }
             catch (Exception ex)
             {
-                OnStatusNotification?.Invoke($"⚠️ Could not activate Work Boost: {ex.Message}");
+                OnStatusNotification?.Invoke($"▲ Could not activate Work Boost: {ex.Message}");
             }
         }
 
@@ -249,12 +249,12 @@ namespace WinGovernor.Views
                 else
                 {
                     await _turboBoost.ActivateBoostAsync(BoostProfile.StudyMode);
-                    OnStatusNotification?.Invoke("📚 Study Mode Activated! Distractions blocked & silent sustained profile enabled.");
+                    OnStatusNotification?.Invoke("Study Mode active: distraction apps closed, Balanced power kept.");
                 }
             }
             catch (Exception ex)
             {
-                OnStatusNotification?.Invoke($"⚠️ Could not activate Study Mode: {ex.Message}");
+                OnStatusNotification?.Invoke($"▲ Could not activate Study Mode: {ex.Message}");
             }
         }
 
@@ -269,12 +269,12 @@ namespace WinGovernor.Views
                 else
                 {
                     await _turboBoost.ActivateBoostAsync(BoostProfile.CallMode);
-                    OnStatusNotification?.Invoke("📞 Online Call Boost Activated! Background bandwidth hogs paused & call apps prioritized.");
+                    OnStatusNotification?.Invoke("Call Boost active: BITS and Delivery Optimization paused, call apps prioritized.");
                 }
             }
             catch (Exception ex)
             {
-                OnStatusNotification?.Invoke($"⚠️ Could not activate Call Boost: {ex.Message}");
+                OnStatusNotification?.Invoke($"▲ Could not activate Call Boost: {ex.Message}");
             }
         }
 
@@ -289,27 +289,27 @@ namespace WinGovernor.Views
                 else
                 {
                     await _turboBoost.ActivateBoostAsync(BoostProfile.IdleMode);
-                    OnStatusNotification?.Invoke("🌙 Idle State Boost Activated! Background hogs tamed to EcoQoS & RAM purged.");
+                    OnStatusNotification?.Invoke("Idle Boost active: background processes set to EcoQoS, standby RAM purged.");
                 }
             }
             catch (Exception ex)
             {
-                OnStatusNotification?.Invoke($"⚠️ Could not activate Idle Boost: {ex.Message}");
+                OnStatusNotification?.Invoke($"▲ Could not activate Idle Boost: {ex.Message}");
             }
         }
 
         private async void BtnDeepClean_Click(object sender, RoutedEventArgs e)
         {
             BtnDeepClean.IsEnabled = false;
-            string origContent = BtnDeepClean.Content?.ToString() ?? "🧹 Clean RAM Now";
-            BtnDeepClean.Content = "⚡ Purging RAM...";
+            string origContent = BtnDeepClean.Content?.ToString() ?? "Deep RAM Purge Now";
+            BtnDeepClean.Content = "Purging RAM…";
 
             try
             {
                 long freed = await _ramOptimizer.DeepCleanRamAsync();
                 double mb = freed / (1024.0 * 1024.0);
-                LogMessage($"🧹 Manual Deep Purge: Liberated {mb:F0} MB of physical memory.");
-                OnStatusNotification?.Invoke($"✨ Memory Optimized! {mb:F0} MB physical RAM liberated.");
+                LogMessage($"Manual Deep Purge: Liberated {mb:F0} MB of physical memory.");
+                OnStatusNotification?.Invoke($"Deep purge freed {mb:F0} MB of physical RAM.");
                 UpdateMemoryUi();
             }
             finally
@@ -330,27 +330,27 @@ namespace WinGovernor.Views
         private async void BtnTameCpuHogs_Click(object sender, RoutedEventArgs e)
         {
             BtnTameCpuHogs.IsEnabled = false;
-            string orig = BtnTameCpuHogs.Content?.ToString() ?? "⚡ Tame CPU Hogs Now";
-            BtnTameCpuHogs.Content = "⚡ Taming Hogs...";
+            string orig = BtnTameCpuHogs.Content?.ToString() ?? "Tame CPU Hogs Now";
+            BtnTameCpuHogs.Content = "Taming…";
 
             try
             {
                 var result = await _cpuOptimizer.CleanCpuBusyProcessesAsync(minCpuThreshold: 4.0);
                 if (result.TamedCount > 0)
                 {
-                    OnStatusNotification?.Invoke($"❄️ CPU Cooled: {result.TamedCount} background hogs tamed to Eco Mode!");
-                    LogMessage($"⚡ Tamed {result.TamedCount} background CPU hogs: {string.Join(", ", result.TamedProcesses)}");
+                    OnStatusNotification?.Invoke($"{result.TamedCount} background processes set to EcoQoS.");
+                    LogMessage($"Tamed {result.TamedCount} background CPU hogs: {string.Join(", ", result.TamedProcesses)}");
                 }
                 else
                 {
-                    OnStatusNotification?.Invoke("⚡ CPU is running cool! No rogue hogs found.");
-                    LogMessage("⚡ CPU Tamer scan: All active background processes are operating within normal limits.");
+                    OnStatusNotification?.Invoke("No background process above the CPU threshold.");
+                    LogMessage("CPU Tamer scan: All active background processes are operating within normal limits.");
                 }
                 UpdateCpuUi();
             }
             catch (Exception ex)
             {
-                OnStatusNotification?.Invoke($"⚠️ CPU Tamer notice: {ex.Message}");
+                OnStatusNotification?.Invoke($"▲ CPU Tamer notice: {ex.Message}");
             }
             finally
             {
@@ -363,7 +363,7 @@ namespace WinGovernor.Views
         {
             _cpuOptimizer.AutoTameEnabled = e.NewValue;
             LogMessage(_cpuOptimizer.AutoTameEnabled 
-                ? "⚡ Intelligent Auto-CPU Watchdog enabled (auto-throttles background hogs >75% CPU)." 
+                ? "Intelligent Auto-CPU Watchdog enabled (auto-throttles background hogs >75% CPU)." 
                 : "Intelligent Auto-CPU Watchdog disabled.");
         }
 
@@ -373,8 +373,8 @@ namespace WinGovernor.Views
             {
                 if (_cpuOptimizer.TameProcess(pid))
                 {
-                    OnStatusNotification?.Invoke($"❄️ Process PID {pid} throttled to Windows EcoQoS (Idle Priority).");
-                    LogMessage($"❄️ Process PID {pid} throttled to Eco Mode (Efficiency cores & Idle priority).");
+                    OnStatusNotification?.Invoke($"Process PID {pid} throttled to Windows EcoQoS (Idle Priority).");
+                    LogMessage($"Process PID {pid} throttled to Eco Mode (Efficiency cores & Idle priority).");
                     UpdateCpuUi();
                 }
             }

@@ -431,16 +431,24 @@ namespace WinGovernor
 
         private void BtnMaximize_Click(object sender, RoutedEventArgs e)
         {
-            if (WindowState == WindowState.Maximized)
-            {
-                WindowState = WindowState.Normal;
-                BtnMaximize.Content = "□";
-            }
-            else
-            {
-                WindowState = WindowState.Maximized;
-                BtnMaximize.Content = "❐";
-            }
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+
+        // A maximized WindowChrome window overhangs every screen edge by the resize frame + padded border;
+        // inset the content by that much so the caption buttons, scrollbar and footer stay on screen.
+        private void Window_StateChanged(object? sender, EventArgs e)
+        {
+            bool maximized = WindowState == WindowState.Maximized;
+            var scale = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+            uint dpi = (uint)Math.Round(96 * scale.DpiScaleX);
+            double frame = maximized
+                ? (NativeMethods.GetSystemMetricsForDpi(NativeMethods.SM_CXFRAME, dpi)
+                   + NativeMethods.GetSystemMetricsForDpi(NativeMethods.SM_CXPADDEDBORDER, dpi)) / scale.DpiScaleX
+                : 0;
+            RootGrid.Margin = new Thickness(frame);
+            BorderThickness = new Thickness(maximized ? 0 : 1);
+            BtnMaximize.Content = maximized ? "\uE923" : "\uE922";
+            BtnMaximize.ToolTip = maximized ? "Restore" : "Maximize";
         }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)

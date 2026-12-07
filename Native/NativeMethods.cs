@@ -149,6 +149,12 @@ namespace WinGovernor.Native
         [DllImport("user32.dll")]
         public static extern bool IsHungAppWindow(IntPtr hWnd);
 
+        public const int SM_CXFRAME = 32;
+        public const int SM_CXPADDEDBORDER = 92;
+
+        [DllImport("user32.dll")]
+        public static extern int GetSystemMetricsForDpi(int nIndex, uint dpi);
+
         public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]

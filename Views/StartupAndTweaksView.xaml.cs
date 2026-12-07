@@ -14,6 +14,7 @@ namespace WinGovernor.Views
         private readonly SystemTweakService _systemTweaks;
         private List<TweakItem> _tweaks = new();
         private bool _isSyncingNovaToggle = false;
+        private bool _isBindingTweaks = false;
 
         public event Action<string>? OnStatusNotification;
 
@@ -38,8 +39,16 @@ namespace WinGovernor.Views
 
         private void LoadData()
         {
-            _tweaks = _systemTweaks.GetTweaks();
-            IcTweaks.ItemsSource = _tweaks;
+            _isBindingTweaks = true;
+            try
+            {
+                _tweaks = _systemTweaks.GetTweaks();
+                IcTweaks.ItemsSource = _tweaks;
+            }
+            finally
+            {
+                _isBindingTweaks = false;
+            }
 
             _isSyncingNovaToggle = true;
             ToggleGovernorStartup.IsChecked = _startupManager.IsGovernorStartupEnabled();
@@ -48,8 +57,11 @@ namespace WinGovernor.Views
 
         private void TweakToggle_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
-            if (sender is ToggleSwitch ts && ts.Tag is string tweakId)
+            if (_isBindingTweaks) return;
+            if (sender is ToggleSwitch ts && ts.IsLoaded && ts.Tag is string tweakId)
             {
+                var item = _tweaks.Find(t => t.Id == tweakId);
+                if (item != null && item.IsApplied == e.NewValue && e.OldValue == e.NewValue) return;
                 if (e.NewValue)
                 {
                     bool success = _systemTweaks.ApplyTweak(tweakId);
@@ -82,35 +94,81 @@ namespace WinGovernor.Views
         private void BtnApplyAll_Click(object sender, RoutedEventArgs e)
         {
             int applied = 0;
-            foreach (var tweak in _tweaks)
+            int failed = 0;
+            _isBindingTweaks = true;
+            try
             {
-                if (!tweak.IsApplied)
+                foreach (var tweak in _tweaks)
                 {
-                    _systemTweaks.ApplyTweak(tweak.Id);
-                    tweak.IsApplied = true;
-                    applied++;
+                    if (!tweak.IsApplied)
+                    {
+                        if (_systemTweaks.ApplyTweak(tweak.Id))
+                        {
+                            tweak.IsApplied = true;
+                            applied++;
+                        }
+                        else
+                        {
+                            failed++;
+                        }
+                    }
                 }
+                IcTweaks.ItemsSource = null;
+                IcTweaks.ItemsSource = _tweaks;
             }
-            IcTweaks.ItemsSource = null;
-            IcTweaks.ItemsSource = _tweaks;
-            OnStatusNotification?.Invoke($"✨ Applied all {applied} recommended performance tweaks!");
+            finally
+            {
+                _isBindingTweaks = false;
+            }
+
+            if (failed > 0)
+            {
+                OnStatusNotification?.Invoke($"⚠️ Applied {applied} tweaks; {failed} require Administrator rights.");
+            }
+            else
+            {
+                OnStatusNotification?.Invoke($"✨ Applied all {applied} recommended performance tweaks!");
+            }
         }
 
         private void BtnRevertAll_Click(object sender, RoutedEventArgs e)
         {
             int reverted = 0;
-            foreach (var tweak in _tweaks)
+            int failed = 0;
+            _isBindingTweaks = true;
+            try
             {
-                if (tweak.IsApplied)
+                foreach (var tweak in _tweaks)
                 {
-                    _systemTweaks.RevertTweak(tweak.Id);
-                    tweak.IsApplied = false;
-                    reverted++;
+                    if (tweak.IsApplied)
+                    {
+                        if (_systemTweaks.RevertTweak(tweak.Id))
+                        {
+                            tweak.IsApplied = false;
+                            reverted++;
+                        }
+                        else
+                        {
+                            failed++;
+                        }
+                    }
                 }
+                IcTweaks.ItemsSource = null;
+                IcTweaks.ItemsSource = _tweaks;
             }
-            IcTweaks.ItemsSource = null;
-            IcTweaks.ItemsSource = _tweaks;
-            OnStatusNotification?.Invoke($"↺ Reverted {reverted} tweaks back to Windows defaults.");
+            finally
+            {
+                _isBindingTweaks = false;
+            }
+
+            if (failed > 0)
+            {
+                OnStatusNotification?.Invoke($"⚠️ Reverted {reverted} tweaks; {failed} require Administrator rights.");
+            }
+            else
+            {
+                OnStatusNotification?.Invoke($"↺ Reverted {reverted} tweaks back to Windows defaults.");
+            }
         }
 
         private void ToggleGovernorStartup_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)

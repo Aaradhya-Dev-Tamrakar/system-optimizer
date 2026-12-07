@@ -37,7 +37,10 @@ WinGovernor calls the NT memory manager directly:
 - **Working-set trim.** Calls `EmptyWorkingSet` / `SetProcessWorkingSetSize(-1, -1)` on user and background processes. Protected system processes are skipped; the list lives in `Native/SystemProcessAllowlist.cs`.
 - **Standby-list purge.** Calls `NtSetSystemInformation(SystemMemoryListInformation)` with `MemoryPurgeStandbyList` and `MemoryPurgeLowPriorityStandbyList`.
 - **System working-set purge.** Sends `MemoryEmptyWorkingSets`.
-- **Auto-purge watchdog.** On by default. Every 15 s it checks memory and purges quietly when in-use RAM reaches 85% or standby reaches 3 GB.
+- **Auto-purge watchdog.** On by default. Every 15 s it checks memory and purges quietly when any of these is true, all measured against total RAM:
+  - in-use RAM reaches 85%;
+  - standby cache reaches 20% of RAM (3.2 GB on a 16 GB machine);
+  - free RAM falls below 5% while standby still holds at least 5% (catches low-RAM machines where the cache never gets big but free memory runs out).
 
 ### 2. Turbo Boost profiles
 Each profile pauses a set of services and ends a set of processes. Turning the boost off restarts every service it paused and puts back any process priority it changed. Power plans are left alone (see section 6).

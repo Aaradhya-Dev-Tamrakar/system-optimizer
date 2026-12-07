@@ -60,6 +60,7 @@ namespace WinGovernor.Views
             _timer.Start();
 
             ToggleAutoClean.IsChecked = _ramOptimizer.AutoCleanEnabled;
+            TxtAutoCleanInfo.Text = _ramOptimizer.DescribeAutoCleanTriggers(_ramOptimizer.GetMemoryMetrics().TotalPhysicalGB);
             ToggleAutoTameCpu.IsChecked = _cpuOptimizer.AutoTameEnabled;
             UpdateMemoryUi();
             UpdateCpuUi();

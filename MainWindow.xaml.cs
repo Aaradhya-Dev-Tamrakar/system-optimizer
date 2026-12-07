@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using WinGovernor.Native;
@@ -30,6 +31,7 @@ namespace WinGovernor
         public MainWindow()
         {
             InitializeComponent();
+            TxtVersion.Text = $"v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
 
             // Initialize Services
             _ramOptimizer = new RamOptimizerService();
@@ -45,16 +47,16 @@ namespace WinGovernor
             _hungLogView = new HungLogView(_hungWatchdog);
 
             // Connect notifications
-            _boostView.OnStatusNotification += (msg) => ShowNotification(msg, "⚡");
-            _startupAndTweaksView.OnStatusNotification += (msg) => ShowNotification(msg, "⚙️");
-            _hungLogView.OnStatusNotification += (msg) => ShowNotification(msg, "🔍");
+            _boostView.OnStatusNotification += (msg) => ShowNotification(msg);
+            _startupAndTweaksView.OnStatusNotification += (msg) => ShowNotification(msg);
+            _hungLogView.OnStatusNotification += (msg) => ShowNotification(msg);
 
             // Watchdog live notifications & badge
             _hungWatchdog.OnHungDetected += (record) =>
             {
                 Dispatcher.Invoke(() =>
                 {
-                    ShowNotification($"Hung detected: {record.ProcessName} (PID {record.PID})", "⚠️");
+                    ShowNotification($"Hung detected: {record.ProcessName} (PID {record.PID})", "▲");
                     UpdateHungBadge();
                 });
             };
@@ -62,7 +64,7 @@ namespace WinGovernor
             {
                 Dispatcher.Invoke(() =>
                 {
-                    ShowNotification($"Recovered: {record.ProcessName} after {record.DisplayDuration}", "✅");
+                    ShowNotification($"Recovered: {record.ProcessName} after {record.DisplayDuration}");
                     UpdateHungBadge();
                 });
             };
@@ -71,7 +73,7 @@ namespace WinGovernor
             {
                 Dispatcher.Invoke(() =>
                 {
-                    ShowNotification($"❄️ Auto-Tamed: {res.TamedCount} background CPU hogs to Eco Mode!", "⚡");
+                    ShowNotification($"Auto-tame: {res.TamedCount} background processes set to EcoQoS.");
                 });
             };
 
@@ -90,6 +92,7 @@ namespace WinGovernor
                 var metrics = _ramOptimizer.GetMemoryMetrics();
                 TxtHeaderCpu.Text = $"CPU: {cpu:F0}%";
                 TxtHeaderRam.Text = $"RAM: {metrics.InUsePercent:F0}%";
+                TxtServiceStatus.Text = $"Hang watchdog running · Auto-clean {(_ramOptimizer.AutoCleanEnabled ? "on" : "off")} · Auto-tame {(_cpuOptimizer.AutoTameEnabled ? "on" : "off")}";
                 _trayManager?.UpdateTooltip($"WinGovernor — CPU: {cpu:F0}% | RAM: {metrics.InUsePercent:F0}%");
             };
             _headerTimer.Start();
@@ -119,13 +122,13 @@ namespace WinGovernor
         private void BtnTheme_Click(object sender, RoutedEventArgs e)
         {
             ThemeService.Toggle();
-            ShowNotification(ThemeService.Current == AppTheme.Dark ? "Dark theme enabled." : "Light theme enabled.", "🎨");
+            ShowNotification(ThemeService.Current == AppTheme.Dark ? "Dark theme enabled." : "Light theme enabled.");
         }
 
         private void UpdateThemeButton()
         {
             // Button shows the theme you will switch TO.
-            BtnTheme.Content = ThemeService.Current == AppTheme.Dark ? "☀" : "🌙";
+            BtnTheme.Content = ThemeService.Current == AppTheme.Dark ? "" : ""; // Segoe Fluent: Brightness / QuietHours
         }
 
         private void UpdateModeBadge(BoostProfile profile)
@@ -134,42 +137,42 @@ namespace WinGovernor
             {
                 if (profile == BoostProfile.GameMode)
                 {
-                    TxtBadgeMode.Text = "🔥 GAME BOOST";
+                    TxtBadgeMode.Text = "● GAME BOOST";
                     TxtBadgeMode.Foreground = GetBrush("AccentRed", "#F43F5E");
                     BadgeMode.Background = GetBrush("BadgeBgDanger", "#2A1319");
                     BadgeMode.BorderBrush = GetBrush("BadgeBorderDanger", "#501E29");
                 }
                 else if (profile == BoostProfile.WorkMode)
                 {
-                    TxtBadgeMode.Text = "💼 WORK BOOST";
+                    TxtBadgeMode.Text = "● WORK BOOST";
                     TxtBadgeMode.Foreground = GetBrush("AccentPrimary", "#3B82F6");
                     BadgeMode.Background = GetBrush("BadgeBgPrimary", "#0F2238");
                     BadgeMode.BorderBrush = GetBrush("BadgeBorderPrimary", "#1B3B60");
                 }
                 else if (profile == BoostProfile.StudyMode)
                 {
-                    TxtBadgeMode.Text = "📚 STUDY MODE";
+                    TxtBadgeMode.Text = "● STUDY MODE";
                     TxtBadgeMode.Foreground = GetBrush("AccentBlue", "#60A5FA");
                     BadgeMode.Background = GetBrush("BadgeBgInfo", "#171B38");
                     BadgeMode.BorderBrush = GetBrush("BadgeBorderInfo", "#2B3264");
                 }
                 else if (profile == BoostProfile.CallMode)
                 {
-                    TxtBadgeMode.Text = "📞 CALL BOOST";
+                    TxtBadgeMode.Text = "● CALL BOOST";
                     TxtBadgeMode.Foreground = GetBrush("AccentGreen", "#10B981");
                     BadgeMode.Background = GetBrush("BadgeBgSuccess", "#0B271E");
                     BadgeMode.BorderBrush = GetBrush("BadgeBorderSuccess", "#144A37");
                 }
                 else if (profile == BoostProfile.IdleMode)
                 {
-                    TxtBadgeMode.Text = "🌙 IDLE BOOST";
+                    TxtBadgeMode.Text = "● IDLE BOOST";
                     TxtBadgeMode.Foreground = GetBrush("AccentCyan", "#06B6D4");
                     BadgeMode.Background = GetBrush("BadgeBgInfo", "#171B38");
                     BadgeMode.BorderBrush = GetBrush("BadgeBorderInfo", "#2B3264");
                 }
                 else
                 {
-                    TxtBadgeMode.Text = "🚀 Standard";
+                    TxtBadgeMode.Text = "● Standard";
                     TxtBadgeMode.Foreground = GetBrush("TextSecondary", "#94A3B8");
                     BadgeMode.Background = GetBrush("BadgeBgDefault", "#131824");
                     BadgeMode.BorderBrush = GetBrush("BorderCard", "#1E293B");
@@ -245,7 +248,7 @@ namespace WinGovernor
             _startupManager.SetGovernorStartup(enable);
             ShowNotification(enable 
                 ? "WinGovernor registered to start with Windows." 
-                : "WinGovernor removed from Windows startup.", "🚀");
+                : "WinGovernor removed from Windows startup.");
         }
 
         private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -254,7 +257,7 @@ namespace WinGovernor
             {
                 e.Cancel = true;
                 Hide();
-                ShowNotification("WinGovernor is still running in background.", "ℹ️");
+                ShowNotification("WinGovernor is still running in background.");
             }
             else
             {
@@ -309,8 +312,8 @@ namespace WinGovernor
         private async void BtnQuickClean_Click(object sender, RoutedEventArgs e)
         {
             BtnQuickClean.IsEnabled = false;
-            string originalContent = BtnQuickClean.Content?.ToString() ?? "⚡ Quick Clean";
-            BtnQuickClean.Content = "⚡ Cleaning...";
+            string originalContent = BtnQuickClean.Content?.ToString() ?? "Quick Clean";
+            BtnQuickClean.Content = "Cleaning…";
 
             try
             {
@@ -327,22 +330,22 @@ namespace WinGovernor
                 {
                     if (cpuResult.TamedCount > 0)
                     {
-                        ShowNotification($"Quick Clean: {mb:F0} MB RAM freed & {cpuResult.TamedCount} CPU hogs tamed to Eco Mode!", "✨");
+                        ShowNotification($"Quick Clean: {mb:F0} MB RAM freed, {cpuResult.TamedCount} processes set to EcoQoS.");
                     }
                     else
                     {
-                        ShowNotification($"Quick Clean: {mb:F0} MB RAM liberated! CPU is calm.", "✨");
+                        ShowNotification($"Quick Clean: {mb:F0} MB RAM freed. No CPU hogs.");
                     }
                 }
                 else
                 {
                     if (cpuResult.TamedCount > 0)
                     {
-                        ShowNotification($"Quick Clean: RAM is already optimal & {cpuResult.TamedCount} CPU hogs tamed to Eco Mode!", "✨");
+                        ShowNotification($"Quick Clean: nothing to free, {cpuResult.TamedCount} processes set to EcoQoS.");
                     }
                     else
                     {
-                        ShowNotification("Quick Clean: System memory & CPU are already in an optimal state.", "✨");
+                        ShowNotification("Quick Clean: nothing to free. No CPU hogs.");
                     }
                 }
             }
@@ -354,11 +357,14 @@ namespace WinGovernor
             }
         }
 
-        public void ShowNotification(string message, string icon = "⚡")
+        public void ShowNotification(string message, string icon = "●")
         {
+            // Views flag warnings with a leading "▲ " in the message text.
+            if (message.StartsWith("▲ ")) { icon = "▲"; message = message[2..]; }
             Dispatcher.Invoke(() =>
             {
                 TxtToastIcon.Text = icon;
+                TxtToastIcon.Foreground = GetBrush(icon == "▲" ? "AccentOrange" : "AccentPrimary");
                 TxtNotification.Text = message;
 
                 var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200));
@@ -367,6 +373,47 @@ namespace WinGovernor
                 _toastTimer.Stop();
                 _toastTimer.Start();
             });
+        }
+
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+            RadioButton? nav = (ctrl, e.Key) switch
+            {
+                (true, Key.D1 or Key.NumPad1) => NavBoost,
+                (true, Key.D2 or Key.NumPad2) => NavTweaks,
+                (true, Key.D3 or Key.NumPad3) => NavHungLog,
+                _ => null
+            };
+
+            if (nav != null)
+            {
+                nav.IsChecked = true;
+                Nav_Click(nav, e);
+            }
+            else if (e.Key == Key.F5 || (ctrl && e.Key == Key.R))
+            {
+                if (MainContent.Content == _boostView) _boostView.UpdateMemoryUi();
+                else if (MainContent.Content == _startupAndTweaksView) _startupAndTweaksView.LoadData();
+                else if (MainContent.Content == _hungLogView) _hungLogView.RefreshData();
+                ShowNotification("Refreshed.");
+            }
+            else if (ctrl && e.Key == Key.T)
+            {
+                BtnTheme_Click(BtnTheme, e);
+            }
+            else if (e.Key == Key.Escape && ToastBanner.Opacity > 0)
+            {
+                _toastTimer.Stop();
+                ToastBanner.BeginAnimation(OpacityProperty, null);
+                ToastBanner.Opacity = 0;
+            }
+            else
+            {
+                base.OnPreviewKeyDown(e);
+                return;
+            }
+            e.Handled = true;
         }
 
         #region Window Controls

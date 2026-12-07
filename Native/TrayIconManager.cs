@@ -227,10 +227,10 @@ namespace WinGovernor.Native
             var itemOpen = new MenuItem { Header = "🌌 Open WinGovernor", FontWeight = FontWeights.Bold };
             itemOpen.Click += (s, e) => ShowWindow();
 
-            var itemClean = new MenuItem { Header = "⚡ Quick RAM Clean" };
+            var itemClean = new MenuItem { Header = "Quick RAM Clean" };
             itemClean.Click += (s, e) => OnQuickCleanRequested?.Invoke();
 
-            var itemBoost = new MenuItem { Header = "🎮 Toggle Game Boost" };
+            var itemBoost = new MenuItem { Header = "Toggle Game Boost" };
             itemBoost.Click += (s, e) => OnToggleBoostRequested?.Invoke();
 
             var itemExit = new MenuItem { Header = "❌ Exit" };

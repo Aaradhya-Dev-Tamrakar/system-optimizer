@@ -37,7 +37,7 @@ namespace WinGovernor.Views
             LoadData();
         }
 
-        private void LoadData()
+        public void LoadData()
         {
             _isBindingTweaks = true;
             try
@@ -71,7 +71,7 @@ namespace WinGovernor.Views
                     }
                     else
                     {
-                        OnStatusNotification?.Invoke($"⚠️ Administrator rights required to modify {tweakId}");
+                        OnStatusNotification?.Invoke($"▲ Administrator rights required to modify {tweakId}");
                         ts.IsChecked = false;
                     }
                 }
@@ -84,7 +84,7 @@ namespace WinGovernor.Views
                     }
                     else
                     {
-                        OnStatusNotification?.Invoke($"⚠️ Administrator rights required to revert {tweakId}");
+                        OnStatusNotification?.Invoke($"▲ Administrator rights required to revert {tweakId}");
                         ts.IsChecked = true;
                     }
                 }
@@ -123,11 +123,11 @@ namespace WinGovernor.Views
 
             if (failed > 0)
             {
-                OnStatusNotification?.Invoke($"⚠️ Applied {applied} tweaks; {failed} require Administrator rights.");
+                OnStatusNotification?.Invoke($"▲ Applied {applied} tweaks; {failed} require Administrator rights.");
             }
             else
             {
-                OnStatusNotification?.Invoke($"✨ Applied all {applied} recommended performance tweaks!");
+                OnStatusNotification?.Invoke($"Applied {applied} recommended tweaks.");
             }
         }
 
@@ -163,7 +163,7 @@ namespace WinGovernor.Views
 
             if (failed > 0)
             {
-                OnStatusNotification?.Invoke($"⚠️ Reverted {reverted} tweaks; {failed} require Administrator rights.");
+                OnStatusNotification?.Invoke($"▲ Reverted {reverted} tweaks; {failed} require Administrator rights.");
             }
             else
             {
@@ -178,7 +178,7 @@ namespace WinGovernor.Views
             {
                 _startupManager.SetGovernorStartup(e.NewValue);
                 OnStatusNotification?.Invoke(e.NewValue
-                    ? "🚀 WinGovernor registered to start with Windows."
+                    ? "WinGovernor registered to start with Windows."
                     : "WinGovernor removed from Windows startup.");
             }
         }

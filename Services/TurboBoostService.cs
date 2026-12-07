@@ -181,7 +181,7 @@ namespace WinGovernor.Services
                                 {
                                     // Service stop requested; it will be restored upon Deactivate
                                 }
-                                OnLogMessage?.Invoke($"⏸️ Paused background service: {svcName}");
+                                OnLogMessage?.Invoke($"Paused background service: {svcName}");
                             }
                         }
                         catch
@@ -223,7 +223,7 @@ namespace WinGovernor.Services
                         string label = profile == BoostProfile.StudyMode 
                             ? "idle updaters & distraction processes" 
                             : "idle background updater workers";
-                        OnLogMessage?.Invoke($"🧹 Terminated {killedCount} {label}");
+                        OnLogMessage?.Invoke($"Terminated {killedCount} {label}");
                     }
 
                     // 2b. Prioritize active call applications in Call Mode
@@ -267,7 +267,7 @@ namespace WinGovernor.Services
 
                         if (boostedCount > 0)
                         {
-                            OnLogMessage?.Invoke($"📞 Elevated {boostedCount} call app process(es) to AboveNormal priority.");
+                            OnLogMessage?.Invoke($"Elevated {boostedCount} call app process(es) to AboveNormal priority.");
                         }
                     }
 
@@ -275,7 +275,7 @@ namespace WinGovernor.Services
                     if (profile == BoostProfile.IdleMode && _cpuOptimizer != null)
                     {
                         var cpuResult = _cpuOptimizer.CleanCpuBusyProcesses(1.0);
-                        OnLogMessage?.Invoke($"🌙 Idle EcoQoS: {cpuResult.Summary}");
+                        OnLogMessage?.Invoke($"Idle EcoQoS: {cpuResult.Summary}");
                     }
 
                     // 3. Heavy RAM Deep Clean
@@ -283,11 +283,11 @@ namespace WinGovernor.Services
                     double freedMB = (double)freedBytes / (1024 * 1024);
                     if (freedMB > 0)
                     {
-                        OnLogMessage?.Invoke($"🚀 Deep RAM Purge complete: {freedMB:F1} MB recovered!");
+                        OnLogMessage?.Invoke($"Deep RAM purge complete: {freedMB:F1} MB recovered.");
                     }
                     else
                     {
-                        OnLogMessage?.Invoke("🚀 Deep RAM Purge complete: System memory already optimal.");
+                        OnLogMessage?.Invoke("Deep RAM Purge complete: System memory already optimal.");
                     }
                 });
 
@@ -340,7 +340,7 @@ namespace WinGovernor.Services
                         {
                             sc.Start();
                             sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(2));
-                            OnLogMessage?.Invoke($"▶️ Restored service: {svcName}");
+                            OnLogMessage?.Invoke($"Restored service: {svcName}");
                         }
                     }
                     catch { }

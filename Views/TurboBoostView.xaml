@@ -48,8 +48,8 @@
                         <!-- Header with Active Badge -->
                         <Grid Grid.Row="0" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
-                                    <TextBlock Text="🎮" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE7FC;" Style="{StaticResource IconGlyph}"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Game Boost" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -91,8 +91,8 @@
                         <!-- Header with Active Badge -->
                         <Grid Grid.Row="0" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
-                                    <TextBlock Text="💼" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE821;" Style="{StaticResource IconGlyph}"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Work / Dev Boost" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -134,8 +134,8 @@
                         <!-- Header -->
                         <Grid Grid.Row="0" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
-                                    <TextBlock Text="📚" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE82D;" Style="{StaticResource IconGlyph}"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Study Mode" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -180,8 +180,8 @@
                         <!-- Header -->
                         <Grid Grid.Row="0" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
-                                    <TextBlock Text="📞" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE717;" Style="{StaticResource IconGlyph}"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Online Call Boost" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -226,8 +226,8 @@
                         <!-- Header -->
                         <Grid Grid.Row="0" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
-                                    <TextBlock Text="🌙" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE708;" Style="{StaticResource IconGlyph}"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Idle State Boost" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
@@ -302,7 +302,7 @@
                             <TextBlock Text="PHYSICAL MEMORY ALLOCATION" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
                             <TextBlock Text="Real-Time RAM Architecture" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                         </StackPanel>
-                        <Button x:Name="BtnDeepClean" Content="🧹 Deep RAM Purge Now" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" 
+                        <Button x:Name="BtnDeepClean" Content="Deep RAM Purge Now" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" 
                                 Padding="14,7" Click="BtnDeepClean_Click"/>
                     </Grid>
 
@@ -377,7 +377,7 @@
                         </StackPanel>
                         
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button x:Name="BtnTameCpuHogs" Content="⚡ Tame CPU Hogs Now" Style="{StaticResource PrimaryButton}"
+                            <Button x:Name="BtnTameCpuHogs" Content="Tame CPU Hogs Now" Style="{StaticResource PrimaryButton}"
                                     Padding="14,7" Click="BtnTameCpuHogs_Click" Margin="0,0,12,0"/>
                             <Border CornerRadius="6" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Padding="8,4">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -422,7 +422,7 @@
                                 <DataTemplate>
                                     <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,6">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="⚡" FontSize="11" Foreground="{DynamicResource AccentCyan}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="●" FontSize="8" Foreground="{DynamicResource AccentCyan}" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                             <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                             <Border Background="{DynamicResource BadgeBgPrimary}" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding CpuPercent, StringFormat={}{0:F1}%}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}"/>

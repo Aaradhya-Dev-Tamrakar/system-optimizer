@@ -62,10 +62,10 @@ namespace WinGovernor.Models
 
         [JsonIgnore]
         public string DisplayStatus =>
-            KilledByUser ? "💀 Killed"
-            : Recovered ? "✅ Recovered"
-            : HangDurationSeconds > 0 ? "🔴 Hung"
-            : "⚪ Logged";
+            KilledByUser ? "● Killed"
+            : Recovered ? "● Recovered"
+            : HangDurationSeconds > 0 ? "● Hung"
+            : "○ Logged";
 
         [JsonIgnore]
         public System.Windows.Media.ImageSource? Icon => Native.IconHelper.GetIcon(FilePath, ProcessName);

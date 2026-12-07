@@ -293,6 +293,7 @@ try {
         git status -s
         $autoMsg = if ($Message) { $Message } else { Get-AutoCommitMessage }
         Write-Notice -Message "[WhatIf] Commit message would be: '$autoMsg'"
+        if ($autoMsg -notmatch '#\d+') { Write-Notice -Message "[WhatIf] This message has no issue reference (#N); a real sync would refuse it." }
         Write-Success -Message "[WhatIf] Dry-run complete. No changes made."
         exit 0
     }
@@ -310,7 +311,8 @@ try {
     # 5. Secret detection scan
     $secretHits = Find-StagedSecrets
     if (@($secretHits).Count -gt 0) {
-        Write-Error "Possible secrets or credentials detected in staged changes! Commit aborted."
+        # Write-Host, not Write-Error: Write-Error throws under Stop and would skip the hit list and git reset below
+        Write-Host "Possible secrets or credentials detected in staged changes! Commit aborted." -ForegroundColor Red
         foreach ($hit in @($secretHits)) {
             Write-Host "    Pattern: $($hit.Pattern)" -ForegroundColor Yellow
             Write-Host "    Line   : $($hit.Snippet)..." -ForegroundColor Gray
@@ -326,6 +328,13 @@ try {
         if ($Message) {
             Write-Notice -Message "Auto-generated commit message: '$Message'"
         }
+    }
+
+    # Every commit must link to a tracked issue, e.g. "fix(ui): ... (#22)".
+    if ($Message -and $Message -notmatch '#\d+') {
+        git reset -q  # before Write-Error: it throws under ErrorActionPreference=Stop
+        Write-Error "Commit message has no issue reference (#N): '$Message'. Open an issue and pass -m `"type(scope): summary (#N)`"."
+        exit 1
     }
 
     if ($Message) {

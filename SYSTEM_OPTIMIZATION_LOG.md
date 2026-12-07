@@ -170,4 +170,22 @@
   * **Startup Self-Healing & Stale Binary Elimination:** Resolved boot target obsolescence where Windows logon launched older build targets. On launch, `WinGovernor` checks whether a newer compiled binary exists under project `bin/` or `publish/` outputs and relaunches into the latest build (`TryRelaunchNewestBuild`). `StartupManagerService.MigrateAndHealAutostart()` migrates legacy tasks and ensures `WinGovernor_Autostart` and HKCU Run keys point directly to the current executable.
   * **Modernized Visual Asset:** Generated transparent-alpha high-resolution assets (`icon.png`, `icon-256.png`, `icon-32.png`, multi-resolution `icon.ico`) from high-contrast neon control governor brief.
 
+---
+
+## 12. REA-Backed Deep Laptop Optimization Audit
+* **Date:** December 7, 2026
+* **Method:** Static artifact analysis via **Reverse Engineer Anything (REA)** paired with live Windows loopback socket, process, service, scheduled task, `powercfg`, and network adapter telemetry on Acer Swift SFG16-72.
+* **Key REA Observations:**
+  * **`AcerSense 5.0` (`app.asar` — Evidence `ev_6a55553f...` / `AcerServiceWrapper.exe` — Evidence `ev_5b82e54c...`):** Confirmed `AcerSense` relies on `ASMSvc` (`ws://127.0.0.1:46760` / `:46753`) and `AcerServiceSvc` (`WinSW.NET461` launching `AcerService.exe` on `https://localhost:15152`) for battery charge limiting and fan control. `ADESv2Svc` (`127.0.0.1:51779`) handles privacy-policy consent only, while `AcerDIAgentSvis` (`127.0.0.1:4449`) contacts Cloud Run telemetry endpoints (`device-info-prd-...run.app`) and is unreferenced by `AcerSense`.
+  * **`AICO_svc` (Evidence `ev_052279d3...`):** Confirmed `AICO Parallax Wallpaper.exe` and `AICO AC2S.exe` bundle ~250 MB of OpenVINO/ONNX/DirectML/OpenCV parallax & face-tracking models running continuously despite the pure `#000000` OLED wallpaper, with zero thermal or battery dependencies.
+  * **`dptftcs` vs `ipfsvc` / `ipfumdf` (Evidence `ev_6c664507...` & `dtt_sw.inf`):** Separated the real Intel Dynamic Tuning thermal engine (`ipfumdf.dll` UMDF + `ipfsvc`) from `dptftcs` (`dptftcs.dll` — `"Telemetry Collection Service v9"`).
+  * **`IntelGraphicsSoftware.Service.dll` (Evidence `ev_0e07eaa3...`):** Verified `.NET 10.0` assembly (`103` types, `325` methods, `0` P/Invoke imports) acts solely as an on-demand named-pipe UI broker spawning `PresentMonService.exe`; moving `IntelGraphicsSoftwareService` to `Manual` preserves driver-persisted Smart VSync, Low Latency, 10-bit RGB, and PSR settings.
+  * **`DtsApo4Service` (`dts_apo4_oem_config_10251735.xml`):** Confirmed `"100% CPU Offload"` and 230 Hz high-pass speaker protection filter; preserved `DtsApo4Service` and added `audiodg` + `wudfhost` to `SystemProcessAllowlist.cs`.
+* **Deep Optimizations Implemented:**
+  * **Services & Bloat (`SystemTweakService.cs` + `optimize-services.ps1`):** Added wildcard pattern service matching (`GooglePlayGamesServices*`, `GoogleUpdater*`) plus reversible toggles for `AcerTelemetryAndAico`, `IntelDttTelemetryAndIgs`, `UpdatersPlayGamesTiering`, and `LabDaemonsOnDemand` (`mosquitto` off `0.0.0.0:1883` + orphaned EDA cleanup if present).
+  * **Scheduler, MMCSS, Wi-Fi 7 & Meteor Lake AC Idle:** Added `SchedulerMmcssLatency` (`Win32PrioritySeparation = 0x26`, MMCSS `Audio`/`Games = High`, `GlobalTimerResolutionRequests = 1`), `WifiLowLatency` (`*PacketCoalescing = 0`, `MIMOPowerSaveMode = 3 / No SMPS`, `ThroughputBoosterEnabled = 1`), and `MeteorLakeAcIdleEfficiency` (`PROCTHROTTLEMIN` AC 80% -> 5%).
+  * **Turbo Boost & UI Integrity:** Added `AICO Parallax Wallpaper`, `AICO AC2S`, `GooglePlayGamesServices`, and `AcerDIAgent` to `TurboBoostService.BloatProcessNames`; guarded `StartupAndTweaksView` against rebinding triggers and verified elevation errors on batch apply/revert.
+  * **Scheduled Tasks (`optimize-services.ps1`):** Pruned expired `ClaudeCooldown_*` tasks and disabled Office/GooglePEH/OneDrive-Reporting/SoftLanding telemetry tasks while retaining browser and Zoom security updaters.
+
+
 

@@ -19,7 +19,9 @@ namespace WinGovernor.Native
             "fontdrvhost",
             "dwm",
             "registry",
-            "memcompression"
+            "memcompression",
+            "audiodg",
+            "wudfhost"
         };
 
         public static bool IsProtected(string? processName, bool includeExplorer = false)

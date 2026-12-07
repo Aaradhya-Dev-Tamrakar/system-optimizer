@@ -16,10 +16,13 @@ Write-Host "==========================================================" -Foregro
 
 # 1. KEEP / ENSURE AUTOMATIC
 $autoServices = @(
-    "chromoting"   # Chrome Remote Desktop (User explicitly requested Auto)
+    "chromoting",                          # Chrome Remote Desktop (User explicitly requested Auto)
+    "ASMSvc",                              # Acer System Monitor (ws://127.0.0.1:46760 required by Acer Sense)
+    "AcerServiceSvc",                      # Acer Service Wrapper (https://localhost:15152 required by Acer Sense)
+    "ipfsvc"                               # Intel Innovation Platform Framework thermal service (paired with ipfumdf)
 )
 
-# 2. DISABLE (Pure Telemetry, Analytics, Killer Suite & System Usage Report)
+# 2. DISABLE (Pure Telemetry, Analytics, Killer Suite, AICO Parallax & System Usage Report)
 $disableServices = @(
     "IntelCollectorService",               # Intel Collector Telemetry
     "IntelTelemetryAgent",                 # Intel Telemetry Agent
@@ -30,17 +33,25 @@ $disableServices = @(
     "ESRV_SVC_QUEENCREEK",                 # Intel Energy / System Usage Report service (esrv.exe)
     "USER_ESRV_SVC_QUEENCREEK",            # User Energy / Usage Report service
     "SystemUsageReportSvc_QUEENCREEK",     # System Usage Report Service
-    "Intel(R) SUR QC SAM"                  # Intel Software Asset Manager / SUR
+    "Intel(R) SUR QC SAM",                 # Intel Software Asset Manager / SUR
+    "AICO_svc",                            # Acer AICO Parallax Wallpaper & AC2S AI daemon (250 MB OpenVINO/ONNX stack)
+    "AcerDeviceEnablingServiceV2",         # ADESv2 OOBE/privacy consent service (127.0.0.1:51779)
+    "AcerDIAgentSvis",                     # Acer Device Info Cloud Run telemetry agent (127.0.0.1:4449)
+    "dptftcs"                              # Intel DTT Telemetry Collection Service (separate from ipfumdf/ipfsvc thermal engine)
 )
 
-# 3. SET TO MANUAL (Heavy Background Updaters & OEM Bloat)
+# 3. SET TO MANUAL (Heavy Background Updaters, OEM Bloat & On-Demand Dev Daemons)
 $manualServices = @(
     "DSAService",                          # Intel Driver & Support Assistant (~111MB RAM)
     "DSAUpdateService",                    # Intel DSA Updater
     "AcerCCAgentSvis",                     # Acer Care Center
     "AcerEZSvc",                           # Acer Experience Zone
     "PresentMonSharedService",             # PresentMon frame capture
-    "edgeupdate"                           # Edge background updater
+    "edgeupdate",                          # Edge background updater
+    "IntelGraphicsSoftwareService",        # Intel Graphics Software UI broker (settings persist in driver)
+    "TieringEngineService",                # Storage Tiers Management (unnecessary on pure NVMe)
+    "mosquitto",                           # Local MQTT broker (was bound to 0.0.0.0:1883)
+    "EEsof EDA License Server"             # Leftover Keysight license server if present
 )
 
 function Update-ServiceConfig {
@@ -88,18 +99,88 @@ foreach ($s in $manualServices) {
     Update-ServiceConfig -ServiceName $s -TargetStartupType "Manual" -StopIfRunning $true
 }
 
-# Handle dynamic Google Updater services if present
-Get-Service -Name "GoogleUpdater*" -ErrorAction SilentlyContinue | ForEach-Object {
+# Handle dynamic Google Updater & Google Play Games Services if present
+Get-Service -Name "GoogleUpdater*", "GooglePlayGamesServices*" -ErrorAction SilentlyContinue | ForEach-Object {
     Update-ServiceConfig -ServiceName $_.Name -TargetStartupType "Manual" -StopIfRunning $true
 }
 
-Write-Host "`n[4/4] Terminating lingering background worker processes..." -ForegroundColor White
-$processesToKill = @("KillerTray", "KillerNetworkService", "esrv", "esrv_svc", "SurSvc", "IntelSoftwareAssetManagerService", "IntelNetworkHelperService")
+Write-Host "`n[4/6] Terminating lingering background worker processes..." -ForegroundColor White
+$processesToKill = @(
+    "KillerTray", "KillerNetworkService", "esrv", "esrv_svc", "SurSvc",
+    "IntelSoftwareAssetManagerService", "IntelNetworkHelperService",
+    "AICO Parallax Wallpaper", "AICO AC2S", "ADESv2Svc", "AcerDIAgent",
+    "GooglePlayGamesServices", "GooglePlayGamesServicesOverlay", "mosquitto"
+)
 foreach ($p in $processesToKill) {
     $running = Get-Process -Name $p -ErrorAction SilentlyContinue
     if ($running) {
         $running | Stop-Process -Force -ErrorAction SilentlyContinue
         Write-Host ("     Killed active process: {0}" -f $p) -ForegroundColor Yellow
+    }
+}
+
+Write-Host "`n[5/6] Applying Scheduler, MMCSS, Wi-Fi 7 & Balanced AC Idle Tuning..." -ForegroundColor White
+try {
+    Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl" -Name "Win32PrioritySeparation" -Value 0x26 -Type DWord
+    Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio" -Name "Scheduling Category" -Value "High" -Type String
+    Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Audio" -Name "SFIO Priority" -Value "High" -Type String
+    Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" -Name "Scheduling Category" -Value "High" -Type String
+    Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" -Name "SFIO Priority" -Value "High" -Type String
+    Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" -Name "Priority" -Value 6 -Type DWord
+    New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" -Force | Out-Null
+    Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" -Name "GlobalTimerResolutionRequests" -Value 1 -Type DWord
+    Write-Host "[OK] Scheduler (0x26), MMCSS Audio/Games (High), GlobalTimerResolutionRequests = 1" -ForegroundColor Green
+}
+catch {
+    Write-Host "[WARN] Scheduler/MMCSS tuning failed: $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
+Get-NetAdapter | Where-Object Status -eq 'Up' | ForEach-Object {
+    try {
+        Set-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword "*PacketCoalescing" -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue
+        Set-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword "MIMOPowerSaveMode" -RegistryValue 3 -NoRestart -ErrorAction SilentlyContinue
+        Set-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword "ThroughputBoosterEnabled" -RegistryValue 1 -NoRestart -ErrorAction SilentlyContinue
+        Write-Host "[OK] Wi-Fi low-latency applied on adapter: $($_.Name)" -ForegroundColor Green
+    }
+    catch {
+        Write-Host "[WARN] Wi-Fi tuning skipped on $($_.Name): $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
+try {
+    & powercfg.exe /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN 5 | Out-Null
+    & powercfg.exe /setactive SCHEME_CURRENT | Out-Null
+    Write-Host "[OK] Balanced AC minimum processor state set to 5% (from 80%)" -ForegroundColor Green
+}
+catch {
+    Write-Host "[WARN] PowerCfg AC idle tuning failed: $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
+Write-Host "`n[6/6] Pruning stale ClaudeCooldown_* tasks & disabling telemetry tasks..." -ForegroundColor White
+Get-ScheduledTask -TaskName "ClaudeCooldown_*" -ErrorAction SilentlyContinue | ForEach-Object {
+    try {
+        Unregister-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -Confirm:$false -ErrorAction Stop
+        Write-Host ("     Pruned stale task: {0}" -f $_.TaskName) -ForegroundColor Yellow
+    }
+    catch {}
+}
+
+$telemetryTaskPatterns = @(
+    @{ Path = "\Microsoft\Office\"; Name = "OfficeTelemetryAgentFallBack2016" },
+    @{ Path = "\Microsoft\Office\"; Name = "OfficeTelemetryAgentLogOn2016" },
+    @{ Path = "\GoogleUserPEH\"; Name = "RunPlatformExperienceHelper*" },
+    @{ Path = "\"; Name = "OneDrive Reporting Task*" },
+    @{ Path = "\SoftLanding\*"; Name = "*" }
+)
+foreach ($entry in $telemetryTaskPatterns) {
+    Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
+        $_.TaskPath -like $entry.Path -and $_.TaskName -like $entry.Name -and $_.State -ne 'Disabled'
+    } | ForEach-Object {
+        try {
+            Disable-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -ErrorAction Stop | Out-Null
+            Write-Host ("     Disabled telemetry task: {0}{1}" -f $_.TaskPath, $_.TaskName) -ForegroundColor Yellow
+        }
+        catch {}
     }
 }
 

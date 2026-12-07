@@ -99,7 +99,8 @@ namespace WinGovernor.Services
         [
             "AdobeUpdateService", "GoogleUpdate", "MicrosoftEdgeUpdate",
             "OneDrive", "GameBarFTServer", "Cortana",
-            "KillerTray", "KillerNetworkService", "esrv", "esrv_svc", "SurSvc"
+            "KillerTray", "KillerNetworkService", "esrv", "esrv_svc", "SurSvc",
+            "AICO Parallax Wallpaper", "AICO AC2S", "GooglePlayGamesServices", "AcerDIAgent"
         ];
 
         // Distractions to terminate during Study / Focus mode

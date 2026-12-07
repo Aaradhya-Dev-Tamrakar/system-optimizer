@@ -2,16 +2,26 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 
 namespace WinGovernor
 {
     public partial class App : Application
     {
+        private const string ShowEventName = @"Local\WinGovernor_Show";
+        private EventWaitHandle? _showEvent;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             // Always prefer the newest build of this app over a stale binary (e.g. an old autostart target).
             if (TryRelaunchNewestBuild(e.Args))
+            {
+                Environment.Exit(0);
+                return;
+            }
+
+            if (HandOffToRunningInstance(e.Args))
             {
                 Environment.Exit(0);
                 return;
@@ -44,6 +54,52 @@ namespace WinGovernor
             }
 
             base.OnStartup(e);
+
+            var window = new MainWindow();
+            MainWindow = window;
+            if (e.Args.Contains("--autostart", StringComparer.OrdinalIgnoreCase)) window.StartInTray();
+            else window.Show();
+
+            // A later launch of this same build signals this event instead of starting a second copy.
+            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            ThreadPool.RegisterWaitForSingleObject(_showEvent,
+                (_, _) => Dispatcher.BeginInvoke(() => window.ShowFromTray()), null, Timeout.Infinite, false);
+        }
+
+        /// <summary>
+        /// If this same exe is already running, bring its window forward (unless this is a boot launch) and tell the caller to exit.
+        /// Other builds and versions without the show event fall through and get replaced as before.
+        /// </summary>
+        private static bool HandOffToRunningInstance(string[] args)
+        {
+            if (args.Contains("--replace", StringComparer.OrdinalIgnoreCase)) return false;
+            string? self = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(self)) return false;
+
+            int runningPid = 0;
+            foreach (var proc in Process.GetProcessesByName("WinGovernor"))
+            {
+                using (proc)
+                {
+                    try
+                    {
+                        if (proc.Id != Environment.ProcessId && string.Equals(proc.MainModule?.FileName, self, StringComparison.OrdinalIgnoreCase))
+                            runningPid = proc.Id;
+                    }
+                    catch { }
+                }
+            }
+            if (runningPid == 0 || !EventWaitHandle.TryOpenExisting(ShowEventName, out var showEvent)) return false;
+
+            using (showEvent)
+            {
+                if (!args.Contains("--autostart", StringComparer.OrdinalIgnoreCase))
+                {
+                    Native.NativeMethods.AllowSetForegroundWindow(runningPid);
+                    showEvent.Set();
+                }
+            }
+            return true;
         }
 
         private static string? FindProjectDir(string exePath)

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using WinGovernor.Native;
@@ -182,8 +183,24 @@ namespace WinGovernor
             });
         }
 
+        /// <summary>Boot launch: set up the tray and services without ever showing the window.</summary>
+        public void StartInTray()
+        {
+            new WindowInteropHelper(this).EnsureHandle();
+            MainWindow_Loaded(this, new RoutedEventArgs());
+            _trayManager?.UpdateTooltip("WinGovernor — Running in background");
+        }
+
+        public void ShowFromTray()
+        {
+            Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+        }
+
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            Loaded -= MainWindow_Loaded; // runs once, whether from Loaded or StartInTray
             UpdateThemeButton();
             UpdateModeBadge(_turboBoost.ActiveProfile);
             ThemeService.ThemeChanged += _ =>
@@ -236,13 +253,6 @@ namespace WinGovernor
                 });
             });
             _isSyncingStartupCheck = false;
-
-            // If launched at boot with --autostart, hide window into tray
-            if (System.Linq.Enumerable.Any(Environment.GetCommandLineArgs(), a => a.Equals("--autostart", StringComparison.OrdinalIgnoreCase)))
-            {
-                Hide();
-                _trayManager?.UpdateTooltip("WinGovernor — Running in background");
-            }
 
             _ = CheckForUpdatesAsync(interactive: false);
         }

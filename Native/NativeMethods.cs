@@ -94,6 +94,9 @@ namespace WinGovernor.Native
         public const uint PROCESS_SET_INFORMATION = 0x0200;
         public const uint PROCESS_TERMINATE = 0x0001;
 
+        [DllImport("user32.dll")]
+        public static extern bool AllowSetForegroundWindow(int dwProcessId);
+
         [DllImport("ntdll.dll")]
         public static extern uint NtSetSystemInformation(
             int SystemInformationClass,

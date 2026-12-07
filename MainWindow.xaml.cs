@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -242,6 +243,8 @@ namespace WinGovernor
                 Hide();
                 _trayManager?.UpdateTooltip("WinGovernor — Running in background");
             }
+
+            _ = CheckForUpdatesAsync(interactive: false);
         }
 
         private void ChkStartWithWindows_Changed(object sender, RoutedEventArgs e)
@@ -457,6 +460,47 @@ namespace WinGovernor
         private void BtnClose_Click(object sender, RoutedEventArgs e)
         {
             Close();
+        }
+
+        private async void BtnUpdate_Click(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(interactive: true);
+
+        /// <summary>Quiet mode only shows a toast when an update exists; interactive mode reports every outcome and offers to install.</summary>
+        private async Task CheckForUpdatesAsync(bool interactive)
+        {
+            BtnUpdate.IsEnabled = false;
+            try
+            {
+                var update = await UpdateService.CheckAsync();
+                if (update == null)
+                {
+                    if (interactive) ShowNotification($"You're on the latest version (v{UpdateService.CurrentVersion}).");
+                    return;
+                }
+                if (!interactive)
+                {
+                    ShowNotification($"Update v{update.Version} is available. Click the download button to install.");
+                    return;
+                }
+
+                var answer = MessageBox.Show(this,
+                    $"WinGovernor v{update.Version} is available (you have v{UpdateService.CurrentVersion}).\n\nDownload it and restart now?",
+                    "Update available", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (answer != MessageBoxResult.Yes) return;
+
+                ShowNotification($"Downloading v{update.Version}...");
+                await UpdateService.InstallAsync(update);
+                _trayManager?.Dispose();
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                if (interactive) ShowNotification($"▲ Update failed: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[Update] {ex}");
+            }
+            finally
+            {
+                BtnUpdate.IsEnabled = true;
+            }
         }
         #endregion
     }

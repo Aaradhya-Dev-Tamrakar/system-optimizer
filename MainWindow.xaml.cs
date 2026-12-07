@@ -93,7 +93,7 @@ namespace WinGovernor
                 TxtHeaderCpu.Text = $"CPU: {cpu:F0}%";
                 TxtHeaderRam.Text = $"RAM: {metrics.InUsePercent:F0}%";
                 TxtServiceStatus.Text = $"Hang watchdog running · Auto-clean {(_ramOptimizer.AutoCleanEnabled ? "on" : "off")} · Auto-tame {(_cpuOptimizer.AutoTameEnabled ? "on" : "off")}";
-                _trayManager?.UpdateTooltip($"WinGovernor — CPU: {cpu:F0}% | RAM: {metrics.InUsePercent:F0}%");
+                _trayManager?.UpdateStatus(cpu, metrics.InUsePercent);
             };
             _headerTimer.Start();
 
@@ -135,6 +135,7 @@ namespace WinGovernor
         {
             Dispatcher.Invoke(() =>
             {
+                _trayManager?.SetActiveProfile(profile);
                 if (profile == BoostProfile.GameMode)
                 {
                     TxtBadgeMode.Text = "● GAME BOOST";
@@ -194,14 +195,16 @@ namespace WinGovernor
                 _trayManager = new TrayIconManager(this);
                 _trayManager.Initialize();
                 _trayManager.OnQuickCleanRequested += () => BtnQuickClean_Click(this, new RoutedEventArgs());
-                _trayManager.OnToggleBoostRequested += () =>
+                _trayManager.SetActiveProfile(_turboBoost.ActiveProfile);
+                _trayManager.OnProfileRequested += profile =>
                 {
                     Dispatcher.Invoke(async () =>
                     {
-                        if (_turboBoost.ActiveProfile == BoostProfile.None)
-                            await _turboBoost.ActivateBoostAsync(BoostProfile.GameMode);
-                        else
+                        // Picking the active profile again turns it off, like the cards.
+                        if (profile == BoostProfile.None || profile == _turboBoost.ActiveProfile)
                             await _turboBoost.DeactivateBoostAsync();
+                        else
+                            await _turboBoost.ActivateBoostAsync(profile);
                     });
                 };
             }

@@ -56,7 +56,7 @@ namespace WinGovernor.Services
         }
 
         /// <summary>Downloads and verifies the update, swaps it with the running exe and starts it. The caller must then shut down.</summary>
-        public static async Task InstallAsync(UpdateInfo update)
+        public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null)
         {
             string current = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the running exe.");
             string staged = current + ".new";
@@ -70,10 +70,22 @@ namespace WinGovernor.Services
 
             try
             {
-                await using (var src = await Http.GetStreamAsync(update.ExeUrl))
-                await using (var dst = File.Create(staged))
+                using (var resp = await Http.GetAsync(update.ExeUrl, HttpCompletionOption.ResponseHeadersRead))
                 {
-                    await src.CopyToAsync(dst);
+                    resp.EnsureSuccessStatusCode();
+                    long? total = resp.Content.Headers.ContentLength;
+                    await using var src = await resp.Content.ReadAsStreamAsync();
+                    await using var dst = File.Create(staged);
+                    var buffer = new byte[81920];
+                    long done = 0;
+                    int read, lastPct = -1;
+                    while ((read = await src.ReadAsync(buffer)) > 0)
+                    {
+                        await dst.WriteAsync(buffer.AsMemory(0, read));
+                        done += read;
+                        int pct = total > 0 ? (int)(done * 100 / total.Value) : -1;
+                        if (pct != lastPct) { lastPct = pct; progress?.Report(pct); }
+                    }
                 }
 
                 string actual;

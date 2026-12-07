@@ -6,7 +6,7 @@
              xmlns:controls="clr-namespace:WinGovernor.Controls"
              mc:Ignorable="d" 
              d:DesignHeight="700" d:DesignWidth="900">
-    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:SmoothScroll.IsEnabled="True"
                   RequestBringIntoView="ScrollViewer_RequestBringIntoView">
         <StackPanel Margin="28,24" MaxWidth="960">
             <!-- Header section -->
@@ -465,7 +465,7 @@
                     </Grid>
                     
                     <Border Background="{DynamicResource BgCardSubtle}" CornerRadius="8" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Height="110" Padding="10">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" controls:SmoothScroll.IsEnabled="True">
                             <TextBlock x:Name="TxtActivityLog" Text="[Ready] WinGovernor loaded with Kernel Standby Purge and Working Set Trimmer." 
                                        FontFamily="Consolas, monospace" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                         </ScrollViewer>

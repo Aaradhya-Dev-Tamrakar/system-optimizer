@@ -4,49 +4,49 @@
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <!-- Design-time defaults = ThemeService Dark palette (overwritten at runtime) -->
-        <SolidColorBrush x:Key="BgDark" Color="#0A0D12"/>
-        <SolidColorBrush x:Key="BgSidebar" Color="#0F141C"/>
-        <SolidColorBrush x:Key="BgCard" Color="#141923"/>
-        <SolidColorBrush x:Key="BgCardHover" Color="#19202C"/>
-        <SolidColorBrush x:Key="BgCardSubtle" Color="#0C1017"/>
-        <SolidColorBrush x:Key="BgSurface" Color="#19202C"/>
-        <SolidColorBrush x:Key="BgCardActive" Color="#16223A"/>
-        <SolidColorBrush x:Key="BorderSubtle" Color="#1E2736"/>
-        <SolidColorBrush x:Key="BorderCard" Color="#1E2736"/>
-        <SolidColorBrush x:Key="BorderCardHover" Color="#2D3A50"/>
-        <SolidColorBrush x:Key="BorderCardActive" Color="#3B4A63"/>
-        <SolidColorBrush x:Key="AccentPrimary" Color="#3B82F6"/>
-        <SolidColorBrush x:Key="AccentPrimaryHover" Color="#60A5FA"/>
-        <SolidColorBrush x:Key="AccentPrimaryDark" Color="#1D4ED8"/>
-        <SolidColorBrush x:Key="AccentFill" Color="#2563EB"/>
-        <SolidColorBrush x:Key="AccentFillHover" Color="#1D4ED8"/>
-        <SolidColorBrush x:Key="AccentCyan" Color="#D4A85A"/>
-        <SolidColorBrush x:Key="AccentBlue" Color="#60A5FA"/>
-        <SolidColorBrush x:Key="AccentIndigo" Color="#5B7BB4"/>
-        <SolidColorBrush x:Key="AccentPurple" Color="#5B7BB4"/>
-        <SolidColorBrush x:Key="AccentGreen" Color="#22C55E"/>
-        <SolidColorBrush x:Key="AccentYellow" Color="#EAB308"/>
-        <SolidColorBrush x:Key="AccentOrange" Color="#F59E0B"/>
-        <SolidColorBrush x:Key="AccentRed" Color="#EF4444"/>
-        <SolidColorBrush x:Key="BadgeBgPrimary" Color="#0F1F3A"/>
-        <SolidColorBrush x:Key="BadgeBorderPrimary" Color="#1E3A66"/>
-        <SolidColorBrush x:Key="BadgeBgSuccess" Color="#0B2618"/>
-        <SolidColorBrush x:Key="BadgeBorderSuccess" Color="#14532D"/>
-        <SolidColorBrush x:Key="BadgeBgWarning" Color="#2A1F0A"/>
-        <SolidColorBrush x:Key="BadgeBorderWarning" Color="#5C4310"/>
-        <SolidColorBrush x:Key="BadgeBgDanger" Color="#2A1215"/>
-        <SolidColorBrush x:Key="BadgeBorderDanger" Color="#5C1F24"/>
-        <SolidColorBrush x:Key="BadgeBgInfo" Color="#121A2B"/>
-        <SolidColorBrush x:Key="BadgeBorderInfo" Color="#26344D"/>
-        <SolidColorBrush x:Key="BadgeBgDefault" Color="#141923"/>
-        <SolidColorBrush x:Key="BadgeBorderDefault" Color="#1E2736"/>
-        <SolidColorBrush x:Key="TextPrimary" Color="#F1F5F9"/>
-        <SolidColorBrush x:Key="TextSecondary" Color="#94A3B8"/>
-        <SolidColorBrush x:Key="TextMuted" Color="#808A99"/>
-        <SolidColorBrush x:Key="TextDisabled" Color="#5B6575"/>
-        <SolidColorBrush x:Key="DangerHoverBg" Color="#3A161B"/>
-        <SolidColorBrush x:Key="ScrollThumb" Color="#2D3A50"/>
-        <SolidColorBrush x:Key="ScrollThumbHover" Color="#3B4A63"/>
+        <SolidColorBrush x:Key="BgDark" Color="#262624"/>
+        <SolidColorBrush x:Key="BgSidebar" Color="#1F1E1D"/>
+        <SolidColorBrush x:Key="BgCard" Color="#30302E"/>
+        <SolidColorBrush x:Key="BgCardHover" Color="#393937"/>
+        <SolidColorBrush x:Key="BgCardSubtle" Color="#2A2A28"/>
+        <SolidColorBrush x:Key="BgSurface" Color="#393937"/>
+        <SolidColorBrush x:Key="BgCardActive" Color="#3A2E29"/>
+        <SolidColorBrush x:Key="BorderSubtle" Color="#34342F"/>
+        <SolidColorBrush x:Key="BorderCard" Color="#3E3E38"/>
+        <SolidColorBrush x:Key="BorderCardHover" Color="#4F4E47"/>
+        <SolidColorBrush x:Key="BorderCardActive" Color="#65635A"/>
+        <SolidColorBrush x:Key="AccentPrimary" Color="#E58F70"/>
+        <SolidColorBrush x:Key="AccentPrimaryHover" Color="#EDA88E"/>
+        <SolidColorBrush x:Key="AccentPrimaryDark" Color="#D97757"/>
+        <SolidColorBrush x:Key="AccentFill" Color="#B5532F"/>
+        <SolidColorBrush x:Key="AccentFillHover" Color="#9E4627"/>
+        <SolidColorBrush x:Key="AccentCyan" Color="#E58F70"/>
+        <SolidColorBrush x:Key="AccentBlue" Color="#9DB4D1"/>
+        <SolidColorBrush x:Key="AccentIndigo" Color="#8FA8C8"/>
+        <SolidColorBrush x:Key="AccentPurple" Color="#8FA8C8"/>
+        <SolidColorBrush x:Key="AccentGreen" Color="#6FBF7F"/>
+        <SolidColorBrush x:Key="AccentYellow" Color="#E5BD5A"/>
+        <SolidColorBrush x:Key="AccentOrange" Color="#EBA55C"/>
+        <SolidColorBrush x:Key="AccentRed" Color="#F08A7D"/>
+        <SolidColorBrush x:Key="BadgeBgPrimary" Color="#3A2B25"/>
+        <SolidColorBrush x:Key="BadgeBorderPrimary" Color="#5C3F33"/>
+        <SolidColorBrush x:Key="BadgeBgSuccess" Color="#26332A"/>
+        <SolidColorBrush x:Key="BadgeBorderSuccess" Color="#3B5442"/>
+        <SolidColorBrush x:Key="BadgeBgWarning" Color="#3A3222"/>
+        <SolidColorBrush x:Key="BadgeBorderWarning" Color="#5E4F2E"/>
+        <SolidColorBrush x:Key="BadgeBgDanger" Color="#3C2624"/>
+        <SolidColorBrush x:Key="BadgeBorderDanger" Color="#62382F"/>
+        <SolidColorBrush x:Key="BadgeBgInfo" Color="#2C3138"/>
+        <SolidColorBrush x:Key="BadgeBorderInfo" Color="#434C58"/>
+        <SolidColorBrush x:Key="BadgeBgDefault" Color="#30302E"/>
+        <SolidColorBrush x:Key="BadgeBorderDefault" Color="#3E3E38"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#FAF9F5"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#C2C0B6"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#AAA8A0"/>
+        <SolidColorBrush x:Key="TextDisabled" Color="#6E6C66"/>
+        <SolidColorBrush x:Key="DangerHoverBg" Color="#4A2A26"/>
+        <SolidColorBrush x:Key="ScrollThumb" Color="#4F4E47"/>
+        <SolidColorBrush x:Key="ScrollThumbHover" Color="#65635A"/>
 
         <!-- Line icon glyph (Segoe Fluent Icons on Win11, MDL2 Assets on Win10) -->
         <Style x:Key="IconGlyph" TargetType="TextBlock">
@@ -304,44 +304,116 @@
             </Setter>
         </Style>
 
-        <!-- Dark Minimal ScrollBar -->
-        <Style TargetType="{x:Type ScrollBar}">
-            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="false"/>
-            <Setter Property="Stylus.IsFlicksEnabled" Value="false"/>
-            <Setter Property="Foreground" Value="{DynamicResource ScrollThumb}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Width" Value="8"/>
-            <Setter Property="MinWidth" Value="8"/>
+        <!-- ScrollBar: 12px hit area, 6px thumb that widens to 10px on hover/drag, faint track on hover.
+             Clicking the track pages; wheel easing lives in Controls/SmoothScroll.cs. -->
+        <Style x:Key="ScrollPageButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ScrollBar}">
-                        <Grid x:Name="Bg" SnapsToDevicePixels="true">
-                            <Track x:Name="PART_Track" IsDirectionReversed="true">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static ScrollBar.LineUpCommand}" Opacity="0"/>
-                                </Track.DecreaseRepeatButton>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static ScrollBar.LineDownCommand}" Opacity="0"/>
-                                </Track.IncreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb>
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="{x:Type Thumb}">
-                                                <Border CornerRadius="4" Background="{TemplateBinding Foreground}"/>
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="true">
-                                <Setter Property="Foreground" Value="{DynamicResource ScrollThumbHover}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <ControlTemplate x:Key="VScrollThumb" TargetType="Thumb">
+            <Border x:Name="Visual" Width="6" HorizontalAlignment="Center" CornerRadius="3" Background="{DynamicResource ScrollThumb}"/>
+            <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="True">
+                    <Setter TargetName="Visual" Property="Width" Value="10"/>
+                    <Setter TargetName="Visual" Property="CornerRadius" Value="5"/>
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Visual" Property="Background" Value="{DynamicResource ScrollThumbHover}"/>
+                </Trigger>
+                <Trigger Property="IsDragging" Value="True">
+                    <Setter TargetName="Visual" Property="Width" Value="10"/>
+                    <Setter TargetName="Visual" Property="CornerRadius" Value="5"/>
+                    <Setter TargetName="Visual" Property="Background" Value="{DynamicResource ScrollThumbHover}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="HScrollThumb" TargetType="Thumb">
+            <Border x:Name="Visual" Height="6" VerticalAlignment="Center" CornerRadius="3" Background="{DynamicResource ScrollThumb}"/>
+            <ControlTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="True">
+                    <Setter TargetName="Visual" Property="Height" Value="10"/>
+                    <Setter TargetName="Visual" Property="CornerRadius" Value="5"/>
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Visual" Property="Background" Value="{DynamicResource ScrollThumbHover}"/>
+                </Trigger>
+                <Trigger Property="IsDragging" Value="True">
+                    <Setter TargetName="Visual" Property="Height" Value="10"/>
+                    <Setter TargetName="Visual" Property="CornerRadius" Value="5"/>
+                    <Setter TargetName="Visual" Property="Background" Value="{DynamicResource ScrollThumbHover}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="VScrollBar" TargetType="ScrollBar">
+            <Grid Background="Transparent" SnapsToDevicePixels="True">
+                <Border x:Name="TrackBg" Width="10" HorizontalAlignment="Center" CornerRadius="5" Background="{DynamicResource BorderSubtle}" Opacity="0"/>
+                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Style="{StaticResource ScrollPageButton}"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Style="{StaticResource ScrollPageButton}"/>
+                    </Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Template="{StaticResource VScrollThumb}"/>
+                    </Track.Thumb>
+                </Track>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="TrackBg" Property="Opacity" Value="0.6"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <ControlTemplate x:Key="HScrollBar" TargetType="ScrollBar">
+            <Grid Background="Transparent" SnapsToDevicePixels="True">
+                <Border x:Name="TrackBg" Height="10" VerticalAlignment="Center" CornerRadius="5" Background="{DynamicResource BorderSubtle}" Opacity="0"/>
+                <Track x:Name="PART_Track">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageLeftCommand}" Style="{StaticResource ScrollPageButton}"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Command="{x:Static ScrollBar.PageRightCommand}" Style="{StaticResource ScrollPageButton}"/>
+                    </Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Template="{StaticResource HScrollThumb}"/>
+                    </Track.Thumb>
+                </Track>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="TrackBg" Property="Opacity" Value="0.6"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
+            <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="MinWidth" Value="12"/>
+            <Setter Property="Template" Value="{StaticResource VScrollBar}"/>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                    <Setter Property="Height" Value="12"/>
+                    <Setter Property="MinHeight" Value="12"/>
+                    <Setter Property="Template" Value="{StaticResource HScrollBar}"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Application.Resources>
 </Application>

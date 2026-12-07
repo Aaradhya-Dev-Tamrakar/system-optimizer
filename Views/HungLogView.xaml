@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:WinGovernor.Views"
+             xmlns:controls="clr-namespace:WinGovernor.Controls"
              mc:Ignorable="d" 
              d:DesignHeight="650" d:DesignWidth="900">
     <Grid Margin="28,24">
@@ -120,6 +121,7 @@
         <!-- Repeat Offenders Table -->
         <Border x:Name="PanelOffenders" Grid.Row="4" Style="{StaticResource CardPanel}" Padding="0">
             <DataGrid x:Name="DgOffenders" AutoGenerateColumns="False" IsReadOnly="True"
+                      VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" controls:SmoothScroll.IsEnabled="True"
                       Background="Transparent" BorderThickness="0" RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgCardSubtle}"
                       GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderCard}"
                       Foreground="{DynamicResource TextPrimary}" HeadersVisibility="Column" SelectionMode="Single"
@@ -180,6 +182,7 @@
         <!-- Full Event Log Table (hidden by default) -->
         <Border x:Name="PanelFullLog" Grid.Row="4" Style="{StaticResource CardPanel}" Padding="0" Visibility="Collapsed">
             <DataGrid x:Name="DgFullLog" AutoGenerateColumns="False" IsReadOnly="True"
+                      VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" controls:SmoothScroll.IsEnabled="True"
                       Background="Transparent" BorderThickness="0" RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgCardSubtle}"
                       GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderCard}"
                       Foreground="{DynamicResource TextPrimary}" HeadersVisibility="Column" SelectionMode="Single"

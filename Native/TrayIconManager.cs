@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using WinGovernor.Services;
 
 namespace WinGovernor.Native
 {
@@ -75,7 +76,12 @@ namespace WinGovernor.Native
         private HwndSource? _hwndSource;
 
         public event Action? OnQuickCleanRequested;
-        public event Action? OnToggleBoostRequested;
+        public event Action<BoostProfile>? OnProfileRequested;
+
+        private readonly TextBlock _statusText = new();
+        private readonly System.Collections.Generic.Dictionary<BoostProfile, MenuItem> _profileItems = new();
+        private BoostProfile _activeProfile = BoostProfile.None;
+        private double _cpu = -1, _ram;
 
         public TrayIconManager(Window window)
         {
@@ -212,43 +218,93 @@ namespace WinGovernor.Native
             Shell_NotifyIcon(NIM_MODIFY, ref data);
         }
 
+        private static readonly (BoostProfile Profile, string Name, string Glyph)[] Profiles =
+        [
+            (BoostProfile.None, "Standard (no boost)", ""),
+            (BoostProfile.GameMode, "Game Boost", ""),
+            (BoostProfile.WorkMode, "Work / Dev Boost", ""),
+            (BoostProfile.StudyMode, "Study Mode", ""),
+            (BoostProfile.CallMode, "Online Call Boost", ""),
+            (BoostProfile.IdleMode, "Idle State Boost", ""),
+        ];
+
         private ContextMenu CreateContextMenu()
         {
-            var menu = new ContextMenu
+            var menu = new ContextMenu();
+            menu.SetResourceReference(FrameworkElement.StyleProperty, "TrayMenu");
+
+            var header = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
+            header.Children.Add(new TextBlock { Text = "WinGovernor", FontWeight = FontWeights.SemiBold });
+            _statusText.FontSize = 11.5;
+            _statusText.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");
+            header.Children.Add(_statusText);
+            // Status row: display only, never clickable or focusable.
+            menu.Items.Add(Item(header, "", null, i => { i.IsHitTestVisible = false; i.Focusable = false; }));
+            menu.Items.Add(Separator());
+
+            menu.Items.Add(Item("Open WinGovernor", "", ShowWindow, i => i.FontWeight = FontWeights.SemiBold));
+            menu.Items.Add(Item("Quick RAM Clean", "", () => OnQuickCleanRequested?.Invoke()));
+
+            var boost = Item("Boost profile", "", null);
+            foreach (var (profile, name, glyph) in Profiles)
             {
-                Background = Application.Current.TryFindResource("BgCard") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Black,
-                Foreground = Application.Current.TryFindResource("TextPrimary") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.White,
-                BorderBrush = Application.Current.TryFindResource("BorderCard") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Gray
-            };
-            menu.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "BgCard");
-            menu.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "TextPrimary");
-            menu.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "BorderCard");
+                var item = Item(name, glyph, () => OnProfileRequested?.Invoke(profile));
+                _profileItems[profile] = item;
+                boost.Items.Add(item);
+            }
+            menu.Items.Add(boost);
+            menu.Items.Add(Separator());
 
-            var itemOpen = new MenuItem { Header = "🌌 Open WinGovernor", FontWeight = FontWeights.Bold };
-            itemOpen.Click += (s, e) => ShowWindow();
-
-            var itemClean = new MenuItem { Header = "Quick RAM Clean" };
-            itemClean.Click += (s, e) => OnQuickCleanRequested?.Invoke();
-
-            var itemBoost = new MenuItem { Header = "Toggle Game Boost" };
-            itemBoost.Click += (s, e) => OnToggleBoostRequested?.Invoke();
-
-            var itemExit = new MenuItem { Header = "❌ Exit" };
-            itemExit.Click += (s, e) =>
+            menu.Items.Add(Item("Exit", "", () =>
             {
                 Dispose();
                 Application.Current.Shutdown();
-            };
+            }));
 
-            menu.Items.Add(itemOpen);
-            menu.Items.Add(new Separator());
-            menu.Items.Add(itemClean);
-            menu.Items.Add(itemBoost);
-            menu.Items.Add(new Separator());
-            menu.Items.Add(itemExit);
-
+            SetActiveProfile(BoostProfile.None);
             return menu;
         }
+
+        private static MenuItem Item(object header, string glyph, Action? onClick, Action<MenuItem>? configure = null)
+        {
+            var item = new MenuItem { Header = header, Tag = glyph };
+            item.SetResourceReference(FrameworkElement.StyleProperty, "TrayMenuItem");
+            if (onClick != null) item.Click += (s, e) => onClick();
+            configure?.Invoke(item);
+            return item;
+        }
+
+        private static Separator Separator()
+        {
+            var sep = new Separator();
+            sep.SetResourceReference(FrameworkElement.StyleProperty, "TraySeparator");
+            return sep;
+        }
+
+        /// <summary>Checks the active profile in the Boost submenu and refreshes the status row.</summary>
+        public void SetActiveProfile(BoostProfile profile)
+        {
+            _activeProfile = profile;
+            foreach (var (p, item) in _profileItems) item.IsChecked = p == profile;
+            RefreshStatus();
+        }
+
+        /// <summary>Live CPU/RAM for the status row and the tray tooltip.</summary>
+        public void UpdateStatus(double cpu, double ramPercent)
+        {
+            _cpu = cpu;
+            _ram = ramPercent;
+            RefreshStatus();
+            UpdateTooltip($"WinGovernor — {ModeName(_activeProfile)} · CPU {cpu:F0}% · RAM {ramPercent:F0}%");
+        }
+
+        private void RefreshStatus() =>
+            _statusText.Text = _cpu < 0
+                ? ModeName(_activeProfile)
+                : $"{ModeName(_activeProfile)} · CPU {_cpu:F0}% · RAM {_ram:F0}%";
+
+        private static string ModeName(BoostProfile profile) =>
+            profile == BoostProfile.None ? "Standard" : Array.Find(Profiles, x => x.Profile == profile).Name;
 
         private void ShowWindow()
         {

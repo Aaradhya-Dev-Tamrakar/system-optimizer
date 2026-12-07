@@ -15,15 +15,15 @@ using WinGovernor.Services;
 namespace WinGovernor.Views
 {
     /// <summary>
-    /// MultiValueConverter: shows End Task button only when NOT recovered AND NOT already killed.
+    /// MultiValueConverter: shows End Task button only when NOT recovered, killed, or exited.
     /// </summary>
     public class HungEndTaskVisibilityConverter : IMultiValueConverter
     {
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
-            if (values.Length >= 2 && values[0] is bool recovered && values[1] is bool killed)
+            if (values.Length >= 3 && values[0] is bool recovered && values[1] is bool killed && values[2] is bool exited)
             {
-                return (!recovered && !killed) ? Visibility.Visible : Visibility.Collapsed;
+                return (!recovered && !killed && !exited) ? Visibility.Visible : Visibility.Collapsed;
             }
             return Visibility.Collapsed;
         }

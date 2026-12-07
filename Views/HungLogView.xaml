@@ -97,7 +97,7 @@
                 <CheckBox x:Name="ChkAutoKill" Content="Auto-end frozen apps after" 
                           Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center"
                           Checked="ChkAutoKill_Changed" Unchecked="ChkAutoKill_Changed"/>
-                <ComboBox x:Name="CmbAutoKillTimeout" Width="65" Margin="6,0,0,0" FontSize="12" VerticalAlignment="Center"
+                <ComboBox x:Name="CmbAutoKillTimeout" Width="76" Margin="6,0,0,0" FontSize="12" VerticalAlignment="Center"
                           SelectionChanged="CmbAutoKillTimeout_Changed">
                     <ComboBoxItem Content="15s" Tag="15"/>
                     <ComboBoxItem Content="30s" Tag="30" IsSelected="True"/>
@@ -291,6 +291,7 @@
                                         <MultiBinding Converter="{x:Static local:HungLogView.HungVisibilityConverter}">
                                             <Binding Path="Recovered"/>
                                             <Binding Path="KilledByUser"/>
+                                            <Binding Path="Exited"/>
                                         </MultiBinding>
                                     </Button.Visibility>
                                 </Button>

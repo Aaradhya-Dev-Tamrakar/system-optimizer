@@ -20,18 +20,23 @@
                            FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
             </StackPanel>
 
-            <!-- Main Profiles Grid -->
+            <!-- Main Profiles Grid (2x2) -->
             <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="14"/>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="14"/>
-                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
                 <!-- Game Boost Card -->
-                <Border x:Name="CardGame" Grid.Column="0" Style="{StaticResource CardPanel}">
+                <Border x:Name="CardGame" Grid.Row="0" Grid.Column="0" Style="{StaticResource CardPanel}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -74,7 +79,7 @@
                 </Border>
 
                 <!-- Work Boost Card -->
-                <Border x:Name="CardWork" Grid.Column="2" Style="{StaticResource CardPanel}">
+                <Border x:Name="CardWork" Grid.Row="0" Grid.Column="2" Style="{StaticResource CardPanel}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -117,7 +122,7 @@
                 </Border>
 
                 <!-- Study Mode Card -->
-                <Border x:Name="CardStudy" Grid.Column="4" Style="{StaticResource CardPanel}">
+                <Border x:Name="CardStudy" Grid.Row="2" Grid.Column="0" Style="{StaticResource CardPanel}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -161,6 +166,98 @@
                                 Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnStudyMode_Click"/>
                     </Grid>
                 </Border>
+
+                <!-- Online Call Boost Card -->
+                <Border x:Name="CardCall" Grid.Row="2" Grid.Column="2" Style="{StaticResource CardPanel}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header -->
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="📞" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Online Call Boost" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <TextBlock Text="WhatsApp, Zoom &amp; Meet" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border x:Name="BadgeCallActive" CornerRadius="6" Background="{DynamicResource BadgeBgSuccess}" BorderBrush="{DynamicResource BadgeBorderSuccess}" BorderThickness="1"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Padding="6,2" Visibility="Collapsed">
+                                <TextBlock Text="● ACTIVE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- Description -->
+                        <TextBlock Grid.Row="1" Text="Pauses bandwidth-hogging Windows Delivery Optimization &amp; BITS updates, prioritizes call apps (WhatsApp, Zoom, Teams), and purges standby RAM." 
+                                   TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,14"/>
+
+                        <!-- Bullet points -->
+                        <StackPanel Grid.Row="2" Margin="0,0,0,16">
+                            <TextBlock Text="• Delivery Optimization &amp; BITS paused" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                            <TextBlock Text="• WhatsApp, Zoom &amp; Teams prioritized" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                            <TextBlock Text="• Search Indexing &amp; Telemetry suppressed" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                            <TextBlock Text="• Standby RAM purged for stutter-free audio/video" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                        </StackPanel>
+
+                        <!-- Activate Button -->
+                        <Button x:Name="BtnCallMode" Grid.Row="3" Content="Activate Call Boost" Style="{StaticResource PrimaryButton}" 
+                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnCallMode_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- Idle State Boost Card -->
+                <Border x:Name="CardIdle" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardPanel}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header -->
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" Margin="0,0,10,0">
+                                    <TextBlock Text="🌙" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Idle State Boost" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <TextBlock Text="Low-Power &amp; Silent Cooldown" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border x:Name="BadgeIdleActive" CornerRadius="6" Background="{DynamicResource BadgeBgInfo}" BorderBrush="{DynamicResource BadgeBorderInfo}" BorderThickness="1"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Padding="6,2" Visibility="Collapsed">
+                                <TextBlock Text="● ACTIVE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyan}"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- Description -->
+                        <TextBlock Grid.Row="1" Text="Pauses background telemetry and indexing, engages Windows EcoQoS (Efficiency Mode) on background CPU hogs, and purges standby RAM for quiet, cool idle operation." 
+                                   TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,14"/>
+
+                        <!-- Bullet points -->
+                        <StackPanel Grid.Row="2" Margin="0,0,0,16">
+                            <TextBlock Text="• Background CPU consumers tamed to EcoQoS &amp; Idle priority" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                            <TextBlock Text="• Telemetry, Search Indexing &amp; SuperFetch paused" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                            <TextBlock Text="• Idle updater processes terminated &amp; standby RAM purged" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                            <TextBlock Text="• Restores paused services automatically when deactivated" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2.5"/>
+                        </StackPanel>
+
+                        <!-- Activate Button -->
+                        <Button x:Name="BtnIdleMode" Grid.Row="3" Content="Activate Idle Boost" Style="{StaticResource PrimaryButton}" 
+                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnIdleMode_Click"/>
+                    </Grid>
+                </Border>
             </Grid>
 
             <!-- Power Performance Profile (independent of Game/Work/Study boost) -->
@@ -177,7 +274,7 @@
                         </Border>
                     </Grid>
 
-                    <TextBlock Text="Switch the system power plan on its own. Game, Work and Study boosts never change it, so thermals and vendor fan curves stay under your control."
+                    <TextBlock Text="Switch the system power plan on its own. Game, Work, Study, Call and Idle boosts never change it, so thermals and vendor fan curves stay under your control."
                                FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                     <ItemsControl x:Name="IcPowerPlans">

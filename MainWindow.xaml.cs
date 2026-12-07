@@ -34,7 +34,7 @@ namespace WinGovernor
             // Initialize Services
             _ramOptimizer = new RamOptimizerService();
             _cpuOptimizer = new CpuOptimizerService();
-            _turboBoost = new TurboBoostService(_ramOptimizer);
+            _turboBoost = new TurboBoostService(_ramOptimizer, _cpuOptimizer);
             _startupManager = new StartupManagerService();
             _systemTweaks = new SystemTweakService();
             _hungWatchdog = new HungProcessWatchdogService();
@@ -150,6 +150,20 @@ namespace WinGovernor
                 {
                     TxtBadgeMode.Text = "📚 STUDY MODE";
                     TxtBadgeMode.Foreground = GetBrush("AccentBlue", "#60A5FA");
+                    BadgeMode.Background = GetBrush("BadgeBgInfo", "#171B38");
+                    BadgeMode.BorderBrush = GetBrush("BadgeBorderInfo", "#2B3264");
+                }
+                else if (profile == BoostProfile.CallMode)
+                {
+                    TxtBadgeMode.Text = "📞 CALL BOOST";
+                    TxtBadgeMode.Foreground = GetBrush("AccentGreen", "#10B981");
+                    BadgeMode.Background = GetBrush("BadgeBgSuccess", "#0B271E");
+                    BadgeMode.BorderBrush = GetBrush("BadgeBorderSuccess", "#144A37");
+                }
+                else if (profile == BoostProfile.IdleMode)
+                {
+                    TxtBadgeMode.Text = "🌙 IDLE BOOST";
+                    TxtBadgeMode.Foreground = GetBrush("AccentCyan", "#06B6D4");
                     BadgeMode.Background = GetBrush("BadgeBgInfo", "#171B38");
                     BadgeMode.BorderBrush = GetBrush("BadgeBorderInfo", "#2B3264");
                 }

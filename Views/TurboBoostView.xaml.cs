@@ -258,6 +258,46 @@ namespace WinGovernor.Views
             }
         }
 
+        private async void BtnCallMode_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (_turboBoost.ActiveProfile == BoostProfile.CallMode)
+                {
+                    await _turboBoost.DeactivateBoostAsync();
+                }
+                else
+                {
+                    await _turboBoost.ActivateBoostAsync(BoostProfile.CallMode);
+                    OnStatusNotification?.Invoke("📞 Online Call Boost Activated! Background bandwidth hogs paused & call apps prioritized.");
+                }
+            }
+            catch (Exception ex)
+            {
+                OnStatusNotification?.Invoke($"⚠️ Could not activate Call Boost: {ex.Message}");
+            }
+        }
+
+        private async void BtnIdleMode_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (_turboBoost.ActiveProfile == BoostProfile.IdleMode)
+                {
+                    await _turboBoost.DeactivateBoostAsync();
+                }
+                else
+                {
+                    await _turboBoost.ActivateBoostAsync(BoostProfile.IdleMode);
+                    OnStatusNotification?.Invoke("🌙 Idle State Boost Activated! Background hogs tamed to EcoQoS & RAM purged.");
+                }
+            }
+            catch (Exception ex)
+            {
+                OnStatusNotification?.Invoke($"⚠️ Could not activate Idle Boost: {ex.Message}");
+            }
+        }
+
         private async void BtnDeepClean_Click(object sender, RoutedEventArgs e)
         {
             BtnDeepClean.IsEnabled = false;
@@ -359,8 +399,54 @@ namespace WinGovernor.Views
                 CardGame.Background = bgCard;
                 CardWork.Background = bgCard;
                 CardStudy.Background = bgCard;
+                BadgeCallActive.Visibility = Visibility.Collapsed;
+                CardCall.BorderBrush = borderCard;
+                CardCall.Background = bgCard;
+                BtnCallMode.Content = "Activate Call Boost";
+                BtnCallMode.Background = primaryBrush;
+                BadgeIdleActive.Visibility = Visibility.Collapsed;
+                CardIdle.BorderBrush = borderCard;
+                CardIdle.Background = bgCard;
+                BtnIdleMode.Content = "Activate Idle Boost";
+                BtnIdleMode.Background = primaryBrush;
 
-                if (profile == BoostProfile.GameMode)
+                if (profile == BoostProfile.IdleMode)
+                {
+                    var cyanBrush = GetBrush("AccentCyan", "#06B6D4");
+                    BtnIdleMode.Content = "Deactivate Idle Boost";
+                    BtnIdleMode.Background = dangerBrush;
+                    BadgeIdleActive.Visibility = Visibility.Visible;
+                    CardIdle.BorderBrush = cyanBrush;
+                    CardIdle.Background = GetBrush("BgCardActive");
+
+                    BtnGameBoost.Content = "Activate Game Boost";
+                    BtnGameBoost.Background = primaryBrush;
+
+                    BtnWorkBoost.Content = "Activate Work Boost";
+                    BtnWorkBoost.Background = primaryBrush;
+
+                    BtnStudyMode.Content = "Activate Study Mode";
+                    BtnStudyMode.Background = primaryBrush;
+                }
+                else if (profile == BoostProfile.CallMode)
+                {
+                    var greenBrush = GetBrush("AccentGreen", "#10B981");
+                    BtnCallMode.Content = "Deactivate Call Boost";
+                    BtnCallMode.Background = dangerBrush;
+                    BadgeCallActive.Visibility = Visibility.Visible;
+                    CardCall.BorderBrush = greenBrush;
+                    CardCall.Background = GetBrush("BgCardActive");
+
+                    BtnGameBoost.Content = "Activate Game Boost";
+                    BtnGameBoost.Background = primaryBrush;
+
+                    BtnWorkBoost.Content = "Activate Work Boost";
+                    BtnWorkBoost.Background = primaryBrush;
+
+                    BtnStudyMode.Content = "Activate Study Mode";
+                    BtnStudyMode.Background = primaryBrush;
+                }
+                else if (profile == BoostProfile.GameMode)
                 {
                     BtnGameBoost.Content = "Deactivate Game Boost";
                     BtnGameBoost.Background = dangerBrush;

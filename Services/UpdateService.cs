@@ -4,7 +4,6 @@ using System.IO;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace WinGovernor.Services
@@ -14,7 +13,8 @@ namespace WinGovernor.Services
     /// <summary>Checks GitHub Releases for a newer WinGovernor.exe and swaps it in place of the running exe.</summary>
     public static class UpdateService
     {
-        private const string LatestReleaseApi = "https://api.github.com/repos/Aaradhya-Dev-Tamrakar/system-optimizer/releases/latest";
+        // github.com redirects (not the rate-limited api.github.com): /releases/latest -> /releases/tag/vX.Y.Z
+        private const string RepoUrl = "https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer";
         private const string ExeAsset = "WinGovernor.exe";
         private const string ShaAsset = "WinGovernor.exe.sha256";
 
@@ -23,33 +23,29 @@ namespace WinGovernor.Services
         private static HttpClient CreateClient()
         {
             var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("WinGovernor-Updater"); // GitHub API rejects requests without one
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("WinGovernor-Updater");
             return http;
         }
 
         public static Version CurrentVersion =>
             Assembly.GetExecutingAssembly().GetName().Version is { } v ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0)) : new Version(0, 0, 0);
 
-        /// <summary>Returns the latest release if it is newer than this build and ships both the exe and its checksum; otherwise null.</summary>
+        /// <summary>Returns the latest release if it is newer than this build and ships its checksum; otherwise null.</summary>
         public static async Task<UpdateInfo?> CheckAsync()
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync(LatestReleaseApi));
-            var root = doc.RootElement;
+            using var page = await Http.GetAsync($"{RepoUrl}/releases/latest", HttpCompletionOption.ResponseHeadersRead);
+            page.EnsureSuccessStatusCode();
+            string? tag = page.RequestMessage?.RequestUri?.Segments[^1];
 
-            var latest = ParseTag(root.GetProperty("tag_name").GetString());
+            var latest = ParseTag(tag);
             if (latest == null || latest <= CurrentVersion) return null;
 
-            string? exeUrl = null, shaUrl = null;
-            foreach (var asset in root.GetProperty("assets").EnumerateArray())
-            {
-                string? name = asset.GetProperty("name").GetString();
-                string? url = asset.GetProperty("browser_download_url").GetString();
-                if (string.Equals(name, ExeAsset, StringComparison.OrdinalIgnoreCase)) exeUrl = url;
-                else if (string.Equals(name, ShaAsset, StringComparison.OrdinalIgnoreCase)) shaUrl = url;
-            }
+            string download = $"{RepoUrl}/releases/download/{tag}";
+            string shaUrl = $"{download}/{ShaAsset}";
 
             // A release without a checksum is never installed.
-            return exeUrl != null && shaUrl != null ? new UpdateInfo(latest, exeUrl, shaUrl) : null;
+            using var sha = await Http.SendAsync(new HttpRequestMessage(HttpMethod.Head, shaUrl));
+            return sha.IsSuccessStatusCode ? new UpdateInfo(latest, $"{download}/{ExeAsset}", shaUrl) : null;
         }
 
         /// <summary>"v2.1.0" or "2.1" -> Version(2,1,0); anything else -> null.</summary>

@@ -24,6 +24,9 @@ namespace WinGovernor.Services
         private readonly Timer _watchTimer;
         private readonly object _fileLock = new();
         private bool _disposed;
+        private int _scanning;
+        private HashSet<int> _seenHungLastScan = new();
+        private readonly ConcurrentDictionary<int, byte> _killing = new(); // PIDs mid-kill: scans must not reopen them
 
         // Auto-kill settings
         private bool? _autoKillEnabled;
@@ -124,6 +127,8 @@ namespace WinGovernor.Services
                 {
                     var lines = File.ReadAllLines(LogFilePath);
                     var startingIndex = Math.Max(0, lines.Length - MaxCachedRecords);
+                    // Each episode is appended at detection and again at its end: keep the last line per episode.
+                    var episodes = new Dictionary<(int, DateTime), int>();
                     for (int i = startingIndex; i < lines.Length; i++)
                     {
                         var line = lines[i];
@@ -131,10 +136,20 @@ namespace WinGovernor.Services
                         try
                         {
                             var record = JsonSerializer.Deserialize<HungProcessRecord>(line);
-                            if (record != null) _cachedRecords.Add(record);
+                            if (record == null) continue;
+                            if (episodes.TryGetValue((record.PID, record.Timestamp), out int idx))
+                                _cachedRecords[idx] = record;
+                            else
+                            {
+                                episodes[(record.PID, record.Timestamp)] = _cachedRecords.Count;
+                                _cachedRecords.Add(record);
+                            }
                         }
                         catch { }
                     }
+                    // Episodes still open from a previous run can't be acted on: their PID may now be another process.
+                    foreach (var r in _cachedRecords)
+                        if (!r.Recovered && !r.KilledByUser) r.Exited = true;
                 }
                 catch { }
             }
@@ -142,6 +157,8 @@ namespace WinGovernor.Services
 
         private void ScanCallback(object? state)
         {
+            // System.Threading.Timer callbacks overlap if a scan runs long; skip instead of racing.
+            if (Interlocked.Exchange(ref _scanning, 1) == 1) return;
             try
             {
                 Scan();
@@ -150,34 +167,71 @@ namespace WinGovernor.Services
             {
                 // Never let the watchdog crash the app
             }
+            finally
+            {
+                Volatile.Write(ref _scanning, 0);
+            }
         }
 
-        private void Scan()
+        /// <summary>
+        /// PIDs owning a visible, uncloaked top-level window that Windows reports as hung
+        /// (no message pumping for 5s) — the same windows Task Manager flags "Not responding".
+        /// </summary>
+        private static HashSet<int> GetHungPids()
         {
-            var currentlyHungPids = new HashSet<int>();
-
-            // Ultra-fast top-level window check via EnumWindows & IsHungAppWindow (< 1ms, non-blocking)
+            var hung = new HashSet<int>();
+            int self = Environment.ProcessId;
             NativeMethods.EnumWindows((hWnd, lParam) =>
             {
                 try
                 {
-                    if (NativeMethods.IsHungAppWindow(hWnd))
+                    // Hidden helper windows and cloaked ones (suspended Store apps) are not user-facing hangs.
+                    if (NativeMethods.IsWindowVisible(hWnd)
+                        && !(NativeMethods.DwmGetWindowAttribute(hWnd, NativeMethods.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+                        && NativeMethods.IsHungAppWindow(hWnd))
                     {
                         NativeMethods.GetWindowThreadProcessId(hWnd, out uint pid);
-                        if (pid > 4)
-                        {
-                            currentlyHungPids.Add((int)pid);
-                        }
+                        if (pid > 4 && pid != self)
+                            hung.Add((int)pid);
                     }
                 }
                 catch { }
                 return true;
             }, IntPtr.Zero);
+            return hung;
+        }
+
+        private static DateTime? TryGetStartTime(int pid)
+        {
+            try
+            {
+                using var p = Process.GetProcessById(pid);
+                return p.StartTime;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>True if the process in the record is still running (same PID and start time).</summary>
+        private static bool IsSameProcessAlive(HungProcessRecord record)
+        {
+            var start = TryGetStartTime(record.PID);
+            if (start == null) return false;
+            return record.ProcessStartTime == null || record.ProcessStartTime == start;
+        }
+
+        private void Scan()
+        {
+            var hungNow = GetHungPids();
+            // A hang must show on two consecutive scans before it's recorded, so brief stalls don't flap.
+            var currentlyHungPids = new HashSet<int>(hungNow.Where(pid => _activeHangs.ContainsKey(pid) || _seenHungLastScan.Contains(pid)));
+            _seenHungLastScan = hungNow;
 
             foreach (int pid in currentlyHungPids)
             {
                 try
                 {
+                    if (_killing.ContainsKey(pid)) continue;
+
                     // Already tracking this hang episode?
                     if (_activeHangs.TryGetValue(pid, out var existing))
                     {
@@ -191,12 +245,14 @@ namespace WinGovernor.Services
                     string description = procName;
                     double workingSetMB = 0;
                     double cpuPercent = 0;
+                    DateTime? startTime = null;
 
                     try
                     {
                         using var p = Process.GetProcessById(pid);
                         procName = p.ProcessName;
                         description = procName;
+                        try { startTime = p.StartTime; } catch { }
 
                         try { workingSetMB = p.WorkingSet64 / (1024.0 * 1024.0); } catch { }
                         try
@@ -250,6 +306,7 @@ namespace WinGovernor.Services
                         CpuPercent = cpuPercent,
                         ParentPID = parentPid,
                         ParentProcessName = parentProcessName,
+                        ProcessStartTime = startTime,
                         Recovered = false
                     };
 
@@ -271,15 +328,17 @@ namespace WinGovernor.Services
                     continue; // Still hung
 
                 // Process is either responding again or has exited
-                if (_activeHangs.TryRemove(pid, out var recoveredRecord))
+                if (_activeHangs.TryRemove(pid, out var endedRecord))
                 {
-                    recoveredRecord.Recovered = true;
-                    recoveredRecord.RecoveredAt = DateTime.Now;
-                    recoveredRecord.HangDurationSeconds =
-                        (recoveredRecord.RecoveredAt.Value - recoveredRecord.Timestamp).TotalSeconds;
+                    bool alive = IsSameProcessAlive(endedRecord);
+                    endedRecord.Recovered = alive;
+                    endedRecord.Exited = !alive;
+                    endedRecord.RecoveredAt = DateTime.Now;
+                    endedRecord.HangDurationSeconds =
+                        (endedRecord.RecoveredAt.Value - endedRecord.Timestamp).TotalSeconds;
 
-                    AppendRecord(recoveredRecord);
-                    OnHungRecovered?.Invoke(recoveredRecord);
+                    AppendRecord(endedRecord);
+                    if (alive) OnHungRecovered?.Invoke(endedRecord);
                 }
             }
 
@@ -288,7 +347,7 @@ namespace WinGovernor.Services
             {
                 foreach (var kvp in _activeHangs.ToArray())
                 {
-                    if (kvp.Value.HangDurationSeconds >= AutoKillTimeoutSeconds)
+                    if (!kvp.Value.KillFailed && kvp.Value.HangDurationSeconds >= AutoKillTimeoutSeconds)
                     {
                         KillHungProcess(kvp.Key, isAutoKill: true);
                     }
@@ -297,62 +356,88 @@ namespace WinGovernor.Services
         }
 
         /// <summary>
-        /// Terminates a single hung process by PID. Returns true if the process was killed successfully.
-        /// Protected system processes (csrss, dwm, lsass, etc.) are blocked from termination.
+        /// Terminates a hung process the watchdog is currently tracking. Returns true only once the process has exited.
+        /// Refuses untracked PIDs, a PID now owned by a different process, processes that have
+        /// started responding again, and protected system processes (csrss, dwm, lsass, etc.).
         /// </summary>
         public bool KillHungProcess(int pid, bool isAutoKill = false)
         {
+            // Claim the episode first so a concurrent scan can't also close it.
+            if (!_activeHangs.TryRemove(pid, out var record))
+            {
+                Debug.WriteLine($"[HungWatchdog] Refused kill of PID {pid}: not a tracked active hang");
+                return false;
+            }
+
+            _killing[pid] = 0;
+            bool killed = false, reopen = false;
             try
             {
                 using var proc = Process.GetProcessById(pid);
 
-                // Safety gate: never kill critical system processes
+                if (record.ProcessStartTime != null && proc.StartTime != record.ProcessStartTime)
+                {
+                    Debug.WriteLine($"[HungWatchdog] Refused kill of PID {pid}: PID now belongs to another process");
+                    return false; // finally: closed as exited
+                }
+
                 if (SystemProcessAllowlist.IsProtected(proc.ProcessName, includeExplorer: true))
                 {
                     Debug.WriteLine($"[HungWatchdog] Blocked kill of protected process: {proc.ProcessName} (PID {pid})");
+                    record.KillFailed = true;
+                    reopen = true;
                     return false;
                 }
 
-                // Capture state before killing
-                double ramMB = 0;
-                try { ramMB = proc.WorkingSet64 / (1024.0 * 1024.0); } catch { }
+                if (!GetHungPids().Contains(pid))
+                {
+                    Debug.WriteLine($"[HungWatchdog] Skipped kill of {proc.ProcessName} (PID {pid}): responding again");
+                    reopen = true; // next scan records the recovery
+                    return false;
+                }
 
                 proc.Kill();
-
-                // Update the tracking record
-                if (_activeHangs.TryRemove(pid, out var record))
+                if (!proc.WaitForExit(3000))
                 {
-                    record.KilledByUser = true;
+                    Debug.WriteLine($"[HungWatchdog] {proc.ProcessName} (PID {pid}) did not exit after termination");
+                    record.KillFailed = true;
+                    reopen = true;
+                    return false;
+                }
+
+                killed = true;
+                Debug.WriteLine($"[HungWatchdog] {(isAutoKill ? "Auto-killed" : "User killed")} hung process: {proc.ProcessName} (PID {pid})");
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false; // already exited; finally closes the episode as exited
+            }
+            catch (Exception ex)
+            {
+                // e.g. access denied on an elevated process
+                Debug.WriteLine($"[HungWatchdog] Failed to kill PID {pid}: {ex.Message}");
+                record.KillFailed = true;
+                reopen = true;
+                return false;
+            }
+            finally
+            {
+                _killing.TryRemove(pid, out _);
+                if (reopen)
+                {
+                    _activeHangs.TryAdd(pid, record);
+                }
+                else
+                {
+                    record.KilledByUser = killed;
+                    record.Exited = !killed;
                     record.Recovered = false;
                     record.RecoveredAt = DateTime.Now;
                     record.HangDurationSeconds = (DateTime.Now - record.Timestamp).TotalSeconds;
                     AppendRecord(record);
-                    OnHungKilled?.Invoke(record);
+                    if (killed) OnHungKilled?.Invoke(record);
                 }
-                else
-                {
-                    // Process was hung but not actively tracked (edge case)
-                    var killRecord = new HungProcessRecord
-                    {
-                        Timestamp = DateTime.Now,
-                        ProcessName = proc.ProcessName,
-                        PID = pid,
-                        FilePath = NativeMethods.GetProcessFilePath(pid) ?? string.Empty,
-                        WorkingSetMB = ramMB,
-                        KilledByUser = true,
-                        RecoveredAt = DateTime.Now
-                    };
-                    AppendRecord(killRecord);
-                    OnHungKilled?.Invoke(killRecord);
-                }
-
-                Debug.WriteLine($"[HungWatchdog] {(isAutoKill ? "Auto-killed" : "User killed")} hung process: {proc.ProcessName} (PID {pid})");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[HungWatchdog] Failed to kill PID {pid}: {ex.Message}");
-                return false;
             }
         }
 
@@ -379,7 +464,8 @@ namespace WinGovernor.Services
 
                 lock (_fileLock)
                 {
-                    _cachedRecords.Add(record);
+                    // An episode's end re-appends the same object: one cache entry per episode.
+                    if (!_cachedRecords.Contains(record)) _cachedRecords.Add(record);
                     if (_cachedRecords.Count > MaxCachedRecords)
                     {
                         _cachedRecords.RemoveAt(0);
@@ -472,7 +558,7 @@ namespace WinGovernor.Services
                 var records = GetAllRecords();
                 var lines = new List<string>
                 {
-                    "Timestamp,Process Name,PID,File Path,Description,CPU%,RAM (MB),Parent Process,Parent PID,Hang Duration (s),Recovered,Recovered At,Killed By User"
+                    "Timestamp,Process Name,PID,File Path,Description,CPU%,RAM (MB),Parent Process,Parent PID,Hang Duration (s),Recovered,Recovered At,Killed By User,Exited"
                 };
 
                 foreach (var r in records)
@@ -490,7 +576,8 @@ namespace WinGovernor.Services
                         $"{r.HangDurationSeconds:F1}",
                         r.Recovered,
                         r.RecoveredAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "",
-                        r.KilledByUser
+                        r.KilledByUser,
+                        r.Exited
                     ));
                 }
 

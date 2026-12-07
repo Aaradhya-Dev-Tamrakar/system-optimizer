@@ -149,6 +149,15 @@ namespace WinGovernor.Native
         [DllImport("user32.dll")]
         public static extern bool IsHungAppWindow(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindowVisible(IntPtr hWnd);
+
+        public const int DWMWA_CLOAKED = 14;
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
         public const int SM_CXFRAME = 32;
         public const int SM_CXPADDEDBORDER = 92;
 

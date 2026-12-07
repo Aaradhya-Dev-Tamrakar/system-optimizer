@@ -44,6 +44,18 @@ namespace WinGovernor.Models
         [JsonPropertyName("killedByUser")]
         public bool KilledByUser { get; set; }
 
+        /// <summary>The process ended while hung, without us killing it (closed, crashed, or ended elsewhere).</summary>
+        [JsonPropertyName("exited")]
+        public bool Exited { get; set; }
+
+        /// <summary>Process start time; with PID it identifies the process, since PIDs get reused.</summary>
+        [JsonPropertyName("processStartTime")]
+        public DateTime? ProcessStartTime { get; set; }
+
+        /// <summary>A kill was refused or failed this episode, so auto-kill stops retrying.</summary>
+        [JsonIgnore]
+        public bool KillFailed { get; set; }
+
         // Display helpers for the UI
         [JsonIgnore]
         public string DisplayTimestamp => Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
@@ -64,6 +76,7 @@ namespace WinGovernor.Models
         public string DisplayStatus =>
             KilledByUser ? "● Killed"
             : Recovered ? "● Recovered"
+            : Exited ? "● Exited"
             : HangDurationSeconds > 0 ? "● Hung"
             : "○ Logged";
 

@@ -498,7 +498,13 @@ namespace WinGovernor
                 if (answer != MessageBoxResult.Yes) return;
 
                 ShowNotification($"Downloading v{update.Version}...");
-                await UpdateService.InstallAsync(update);
+                // Progress<T> reports on the UI thread; update the text in place so the toast doesn't re-fade each tick.
+                await UpdateService.InstallAsync(update, new Progress<int>(pct =>
+                {
+                    TxtNotification.Text = pct >= 0 ? $"Downloading v{update.Version}... {pct}%" : $"Downloading v{update.Version}...";
+                    _toastTimer.Stop();
+                    _toastTimer.Start();
+                }));
                 _trayManager?.Dispose();
                 Application.Current.Shutdown();
             }

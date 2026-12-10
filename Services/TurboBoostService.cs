@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.ServiceProcess;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 
 namespace WinGovernor.Services
 {
@@ -98,7 +99,7 @@ namespace WinGovernor.Services
         private static readonly string[] BloatProcessNames =
         [
             "AdobeUpdateService", "GoogleUpdate", "MicrosoftEdgeUpdate",
-            "OneDrive", "GameBarFTServer", "Cortana",
+            "GameBarFTServer", "Cortana",
             "KillerTray", "KillerNetworkService", "esrv", "esrv_svc", "SurSvc",
             "AICO Parallax Wallpaper", "AICO AC2S", "GooglePlayGamesServices", "AcerDIAgent"
         ];
@@ -111,7 +112,12 @@ namespace WinGovernor.Services
         ];
 
         public BoostProfile ActiveProfile { get; private set; } = BoostProfile.None;
-        private readonly List<string> _temporarilyStoppedServices = new();
+
+        /// <summary>Shared with App, which restores services on exit and after a crash.</summary>
+        public static PausedServices PausedServices { get; } = new(Registry.LocalMachine, @"SOFTWARE\WinGovernor",
+            GameModeServices.Concat(WorkModeServices).Concat(StudyModeServices).Concat(CallModeServices).Concat(IdleModeServices)
+                .Distinct().ToList());
+
         private readonly List<(int Pid, ProcessPriorityClass PreviousPriority)> _boostedCallProcesses = new();
 
         public event Action<BoostProfile>? OnProfileChanged;
@@ -156,38 +162,9 @@ namespace WinGovernor.Services
                         _ => Array.Empty<string>()
                     };
 
-                    lock (_servicesLock)
-                    {
-                        _temporarilyStoppedServices.Clear();
-                    }
-
                     foreach (var svcName in targetServices)
                     {
-                        try
-                        {
-                            using var sc = new ServiceController(svcName);
-                            if (sc.Status == ServiceControllerStatus.Running)
-                            {
-                                lock (_servicesLock)
-                                {
-                                    _temporarilyStoppedServices.Add(svcName);
-                                }
-                                sc.Stop();
-                                try
-                                {
-                                    sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(2));
-                                }
-                                catch (System.ServiceProcess.TimeoutException)
-                                {
-                                    // Service stop requested; it will be restored upon Deactivate
-                                }
-                                OnLogMessage?.Invoke($"Paused background service: {svcName}");
-                            }
-                        }
-                        catch
-                        {
-                            // Service might not exist or need elevation
-                        }
+                        if (PausedServices.Pause(svcName)) OnLogMessage?.Invoke($"Paused background service: {svcName}");
                     }
 
                     // 2. Terminate idle background updater bloatware and distractions
@@ -320,30 +297,17 @@ namespace WinGovernor.Services
 
             await Task.Run(() =>
             {
-                List<string> servicesToRestore;
                 List<(int Pid, ProcessPriorityClass PreviousPriority)> procsToRestore;
                 lock (_servicesLock)
                 {
-                    servicesToRestore = new List<string>(_temporarilyStoppedServices);
-                    _temporarilyStoppedServices.Clear();
                     procsToRestore = new List<(int, ProcessPriorityClass)>(_boostedCallProcesses);
                     _boostedCallProcesses.Clear();
                 }
 
                 // 1. Restore services
-                foreach (var svcName in servicesToRestore)
+                foreach (var svcName in PausedServices.RestoreAll())
                 {
-                    try
-                    {
-                        using var sc = new ServiceController(svcName);
-                        if (sc.Status == ServiceControllerStatus.Stopped)
-                        {
-                            sc.Start();
-                            sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(2));
-                            OnLogMessage?.Invoke($"Restored service: {svcName}");
-                        }
-                    }
-                    catch { }
+                    OnLogMessage?.Invoke($"Restored service: {svcName}");
                 }
 
                 // 2. Restore call process priorities

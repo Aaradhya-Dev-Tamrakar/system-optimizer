@@ -29,6 +29,8 @@ namespace WinGovernor
 
             StopStaleInstancesAndCleanBak();
             MigrateLegacyData();
+            // A crash, or an update that replaced the old copy mid-boost, can leave services paused.
+            System.Threading.Tasks.Task.Run(() => Services.TurboBoostService.PausedServices.RestoreAll());
             Services.ThemeService.Initialize();
 
             DispatcherUnhandledException += (s, args) =>
@@ -64,6 +66,13 @@ namespace WinGovernor
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
             ThreadPool.RegisterWaitForSingleObject(_showEvent,
                 (_, _) => Dispatcher.BeginInvoke(() => window.ShowFromTray()), null, Timeout.Infinite, false);
+        }
+
+        /// <summary>Every way out (tray Exit, closing the window, an update, sign-out) ends here.</summary>
+        protected override void OnExit(ExitEventArgs e)
+        {
+            Services.TurboBoostService.PausedServices.RestoreAll(shuttingDown: true);
+            base.OnExit(e);
         }
 
         /// <summary>

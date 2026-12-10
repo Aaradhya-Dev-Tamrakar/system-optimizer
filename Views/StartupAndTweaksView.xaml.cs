@@ -62,39 +62,41 @@ namespace WinGovernor.Views
             {
                 var item = _tweaks.Find(t => t.Id == tweakId);
                 if (item != null && item.IsApplied == e.NewValue && e.OldValue == e.NewValue) return;
-                if (e.NewValue)
+                if (!e.NewValue && !_systemTweaks.HasOriginals(tweakId) && !ConfirmRevertToDefaults(item?.Title ?? tweakId))
                 {
-                    bool success = _systemTweaks.ApplyTweak(tweakId);
-                    if (success)
-                    {
-                        OnStatusNotification?.Invoke($"Applied performance tweak: {tweakId}");
-                    }
-                    else
-                    {
-                        OnStatusNotification?.Invoke($"▲ Administrator rights required to modify {tweakId}");
-                        ts.IsChecked = false;
-                    }
+                    ResetToggle(ts, true);
+                    return;
+                }
+
+                var result = e.NewValue ? _systemTweaks.ApplyTweak(tweakId) : _systemTweaks.RevertTweak(tweakId);
+                if (result.Ok)
+                {
+                    OnStatusNotification?.Invoke(e.NewValue ? $"Applied: {item?.Title}" : $"Reverted: {item?.Title}");
                 }
                 else
                 {
-                    bool success = _systemTweaks.RevertTweak(tweakId);
-                    if (success)
-                    {
-                        OnStatusNotification?.Invoke($"Reverted tweak: {tweakId}");
-                    }
-                    else
-                    {
-                        OnStatusNotification?.Invoke($"▲ Administrator rights required to revert {tweakId}");
-                        ts.IsChecked = true;
-                    }
+                    OnStatusNotification?.Invoke($"▲ Could not {(e.NewValue ? "apply" : "revert")} {item?.Title}: {result.Error}");
+                    ResetToggle(ts, !e.NewValue);
                 }
             }
         }
 
+        /// <summary>Puts the switch back without treating that as another click.</summary>
+        private void ResetToggle(ToggleSwitch ts, bool value)
+        {
+            _isBindingTweaks = true;
+            try { ts.IsChecked = value; }
+            finally { _isBindingTweaks = false; }
+        }
+
+        private static bool ConfirmRevertToDefaults(string title) => MessageBox.Show(
+            $"\"{title}\" was already on before WinGovernor started saving original settings, so the earlier values are unknown.\n\nTurn it off using typical defaults?",
+            "Original settings unknown", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+
         private void BtnApplyAll_Click(object sender, RoutedEventArgs e)
         {
             int applied = 0;
-            int failed = 0;
+            var failed = new List<string>();
             _isBindingTweaks = true;
             try
             {
@@ -102,14 +104,15 @@ namespace WinGovernor.Views
                 {
                     if (!tweak.IsApplied)
                     {
-                        if (_systemTweaks.ApplyTweak(tweak.Id))
+                        var result = _systemTweaks.ApplyTweak(tweak.Id);
+                        if (result.Ok)
                         {
                             tweak.IsApplied = true;
                             applied++;
                         }
                         else
                         {
-                            failed++;
+                            failed.Add($"{tweak.Title}: {result.Error}");
                         }
                     }
                 }
@@ -121,9 +124,9 @@ namespace WinGovernor.Views
                 _isBindingTweaks = false;
             }
 
-            if (failed > 0)
+            if (failed.Count > 0)
             {
-                OnStatusNotification?.Invoke($"▲ Applied {applied} tweaks; {failed} require Administrator rights.");
+                OnStatusNotification?.Invoke($"▲ Applied {applied} tweaks; {failed.Count} failed. {failed[0]}");
             }
             else
             {
@@ -134,41 +137,34 @@ namespace WinGovernor.Views
         private void BtnRevertAll_Click(object sender, RoutedEventArgs e)
         {
             int reverted = 0;
-            int failed = 0;
+            int skipped = 0;
+            var failed = new List<string>();
             _isBindingTweaks = true;
             try
             {
                 foreach (var tweak in _tweaks)
                 {
-                    if (tweak.IsApplied)
+                    if (!_systemTweaks.HasOriginals(tweak.Id))
                     {
-                        if (_systemTweaks.RevertTweak(tweak.Id))
-                        {
-                            tweak.IsApplied = false;
-                            reverted++;
-                        }
-                        else
-                        {
-                            failed++;
-                        }
+                        if (tweak.IsApplied) skipped++;
+                        continue;
                     }
+                    var result = _systemTweaks.RevertTweak(tweak.Id);
+                    if (result.Ok) reverted++;
+                    else failed.Add($"{tweak.Title}: {result.Error}");
                 }
-                IcTweaks.ItemsSource = null;
-                IcTweaks.ItemsSource = _tweaks;
             }
             finally
             {
                 _isBindingTweaks = false;
             }
 
-            if (failed > 0)
-            {
-                OnStatusNotification?.Invoke($"▲ Reverted {reverted} tweaks; {failed} require Administrator rights.");
-            }
-            else
-            {
-                OnStatusNotification?.Invoke($"↺ Reverted {reverted} tweaks back to Windows defaults.");
-            }
+            LoadData(); // an original value can itself count as applied, so re-read instead of assuming off
+
+            string left = skipped > 0 ? $" {skipped} with no saved original left alone." : "";
+            OnStatusNotification?.Invoke(failed.Count > 0
+                ? $"▲ Reverted {reverted} tweaks; {failed.Count} failed. {failed[0]}"
+                : $"Restored this PC's own settings for {reverted} tweaks.{left}");
         }
 
         private void ToggleGovernorStartup_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)

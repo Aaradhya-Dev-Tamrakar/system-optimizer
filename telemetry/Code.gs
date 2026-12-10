@@ -54,7 +54,8 @@ function handle_(e) {
   if (rows.length) {
     var sheet = sheet_('Events', ['received', 'installId', 'appVersion', 'type', 'clientTime', 'data']);
     var range = sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length);
-    range.setNumberFormat('@');   // plain text, so a value starting with = + - @ is never run as a formula
+    // Plain text, so a value starting with = + - @ is never run as a formula. Column 1 stays a real date for purgeOld.
+    range.offset(0, 1, rows.length, rows[0].length - 1).setNumberFormat('@');
     range.setValues(rows);
     props.setProperty('capRows', String(used + rows.length));
   }
@@ -67,8 +68,21 @@ function clean_(value, max) {
   return s.length > max ? s.substring(0, max) : s;
 }
 
+/** The Sheet this script was opened from, or one it creates the first time and remembers. */
+function book_() {
+  var active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('sheetId');
+  if (id) return SpreadsheetApp.openById(id);
+  var ss = SpreadsheetApp.create('WinGovernor telemetry');
+  props.setProperty('sheetId', ss.getId());
+  console.log('Created ' + ss.getUrl());
+  return ss;
+}
+
 function sheet_(name, header) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = book_();
   var sheet = ss.getSheetByName(name);
   if (!sheet) { sheet = ss.insertSheet(name); sheet.appendRow(header); sheet.setFrozenRows(1); }
   return sheet;
@@ -81,7 +95,7 @@ function installRetentionTrigger() {
 }
 
 function purgeOld() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Events');
+  var sheet = book_().getSheetByName('Events');
   if (!sheet || sheet.getLastRow() < 2) return;
   var cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000);
   var times = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();

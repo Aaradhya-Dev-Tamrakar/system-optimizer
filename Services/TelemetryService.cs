@@ -25,7 +25,7 @@ namespace WinGovernor.Services
         public const int ConsentVersion = 1;
 
         /// <summary>The Apps Script web app URL (see telemetry/SETUP.md). While blank, nothing is sent.</summary>
-        public const string Endpoint = "";
+        public const string Endpoint = "https://script.google.com/macros/s/AKfycbwiDoySyguh0IJ9elnRgnbwSRF-pD7NLP_g68j5l3KTIEbGp-FI8NUcXgVYTwC8qKc0/exec";
 
         private const int MaxQueued = 200, BatchSize = 100;
 

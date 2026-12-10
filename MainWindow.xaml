@@ -124,7 +124,7 @@
                                 <TextBlock Text="Hung Log" VerticalAlignment="Center"/>
                                 <Border x:Name="BadgeHungCount" CornerRadius="8" Background="{DynamicResource AccentRed}" Padding="5,1" 
                                         HorizontalAlignment="Right" Margin="0,0,4,0" Visibility="Collapsed">
-                                    <TextBlock x:Name="TxtHungBadge" Text="0" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock x:Name="TxtHungBadge" Text="0" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource BgDark}"/>
                                 </Border>
                             </Grid>
                         </RadioButton>

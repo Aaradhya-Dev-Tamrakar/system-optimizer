@@ -77,6 +77,18 @@ public sealed class TelemetryServiceTests : IDisposable
     }
 
     [Fact]
+    public void Background_crash_reports_the_cause_not_the_wrapper()
+    {
+        var t = Create();
+        t.SetConsent(true, false);
+        t.TrackCrash(new AggregateException(new AggregateException(new InvalidOperationException("secret"))), "task");
+
+        Assert.Contains("System.InvalidOperationException", t.PendingText());
+        Assert.DoesNotContain("AggregateException", t.PendingText());
+        Assert.DoesNotContain("secret", t.PendingText());
+    }
+
+    [Fact]
     public void Device_profile_contains_only_the_documented_fields()
     {
         // The model name can legitimately resemble a PC name (SFG16 on a Swift SFG16-72), so check the fields, not substrings.

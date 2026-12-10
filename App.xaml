@@ -19,6 +19,7 @@
         <SolidColorBrush x:Key="AccentPrimaryDark" Color="#D97757"/>
         <SolidColorBrush x:Key="AccentFill" Color="#B5532F"/>
         <SolidColorBrush x:Key="AccentFillHover" Color="#9E4627"/>
+        <SolidColorBrush x:Key="DangerFill" Color="#A8261E"/>
         <SolidColorBrush x:Key="AccentCyan" Color="#E58F70"/>
         <SolidColorBrush x:Key="AccentBlue" Color="#9DB4D1"/>
         <SolidColorBrush x:Key="AccentIndigo" Color="#8FA8C8"/>

@@ -124,7 +124,10 @@ def check_theme_contrast():
             r = ratio(p[fg], p[bg])
             if r < 4.5:
                 fails.append(f"{name}: {fg} on {bg} = {r:.2f}")
-        for fill in ("AccentFill", "AccentFillHover"):
+        r = ratio(p["BgDark"], p["AccentRed"])  # Hung Log count badge
+        if r < 4.5:
+            fails.append(f"{name}: BgDark on AccentRed = {r:.2f}")
+        for fill in ("AccentFill", "AccentFillHover", "DangerFill"):
             r = ratio("#FFFFFF", p[fill])
             if r < 4.5:
                 fails.append(f"{name}: white on {fill} = {r:.2f}")
@@ -133,7 +136,7 @@ def check_theme_contrast():
         for x in fails:
             print(f"  {x}")
         return False
-    print(f"  [PASS] {(len(texts) * len(grounds) + len(badges) + 2) * 2} text/background pairs clear 4.5:1 in both themes.")
+    print(f"  [PASS] {(len(texts) * len(grounds) + len(badges) + 4) * 2} text/background pairs clear 4.5:1 in both themes.")
     return True
 
 def main():

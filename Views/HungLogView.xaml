@@ -120,7 +120,7 @@
 
         <!-- Repeat Offenders Table -->
         <Border x:Name="PanelOffenders" Grid.Row="4" Style="{StaticResource CardPanel}" Padding="0">
-            <DataGrid x:Name="DgOffenders" AutoGenerateColumns="False" IsReadOnly="True"
+            <DataGrid x:Name="DgOffenders" MinColumnWidth="100" AutoGenerateColumns="False" IsReadOnly="True"
                       VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" controls:SmoothScroll.IsEnabled="True"
                       Background="Transparent" BorderThickness="0" RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgCardSubtle}"
                       GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderCard}"
@@ -158,7 +158,7 @@
 
                 <DataGrid.Columns>
                     <!-- Process Name with Process Icon -->
-                    <DataGridTemplateColumn Header="Process Name" Width="180">
+                    <DataGridTemplateColumn Header="Process Name" Width="180" MinWidth="150">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
@@ -170,18 +170,18 @@
                     </DataGridTemplateColumn>
 
                     <DataGridTextColumn Header="Hang Count" Binding="{Binding HangCount}" Width="100"/>
-                    <DataGridTextColumn Header="Last Hung" Binding="{Binding DisplayLastHung}" Width="160"/>
+                    <DataGridTextColumn Header="Last Hung" Binding="{Binding DisplayLastHung}" Width="160" MinWidth="140"/>
                     <DataGridTextColumn Header="Avg Duration" Binding="{Binding DisplayAvgDuration}" Width="110"/>
                     <DataGridTextColumn Header="Recovery Rate" Binding="{Binding DisplayRecoveryRate}" Width="110"/>
                     <DataGridTextColumn Header="Total RAM" Binding="{Binding DisplayTotalRam}" Width="100"/>
-                    <DataGridTextColumn Header="File Path" Binding="{Binding FilePath}" Width="*"/>
+                    <DataGridTextColumn Header="File Path" Binding="{Binding FilePath}" Width="*" MinWidth="200"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
 
         <!-- Full Event Log Table (hidden by default) -->
         <Border x:Name="PanelFullLog" Grid.Row="4" Style="{StaticResource CardPanel}" Padding="0" Visibility="Collapsed">
-            <DataGrid x:Name="DgFullLog" AutoGenerateColumns="False" IsReadOnly="True"
+            <DataGrid x:Name="DgFullLog" MinColumnWidth="70" AutoGenerateColumns="False" IsReadOnly="True"
                       VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" controls:SmoothScroll.IsEnabled="True"
                       Background="Transparent" BorderThickness="0" RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgCardSubtle}"
                       GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderCard}"
@@ -218,10 +218,10 @@
                 </DataGrid.RowStyle>
 
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Time" Binding="{Binding DisplayTimestamp}" Width="150"/>
+                    <DataGridTextColumn Header="Time" Binding="{Binding DisplayTimestamp}" Width="150" MinWidth="140"/>
 
                     <!-- Process Name with Process Icon -->
-                    <DataGridTemplateColumn Header="Process" Width="160">
+                    <DataGridTemplateColumn Header="Process" Width="160" MinWidth="140">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
@@ -239,7 +239,7 @@
                     <DataGridTextColumn Header="Duration" Binding="{Binding DisplayDuration}" Width="80"/>
                     
                     <!-- Status Badge -->
-                    <DataGridTemplateColumn Header="Status" Width="100">
+                    <DataGridTemplateColumn Header="Status" Width="100" MinWidth="100">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0">
@@ -299,7 +299,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTextColumn Header="Path" Binding="{Binding FilePath}" Width="*"/>
+                    <DataGridTextColumn Header="Path" Binding="{Binding FilePath}" Width="*" MinWidth="200"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

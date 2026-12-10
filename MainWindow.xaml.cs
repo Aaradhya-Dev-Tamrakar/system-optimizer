@@ -33,6 +33,9 @@ namespace WinGovernor
         private TrayIconManager? _trayManager;
         private bool _isSyncingStartupCheck;
 
+        /// <summary>Shrinks the whole interface when the window is smaller than the layout needs, so nothing is cut off. Never enlarges it.</summary>
+        public static double FitScale(double width, double height) => Math.Min(1, Math.Min(width / 1080, height / 560));
+
         public MainWindow()
         {
             InitializeComponent();
@@ -43,6 +46,11 @@ namespace WinGovernor
             MinHeight = Math.Min(MinHeight, area.Height);
             Width = Math.Min(Width, area.Width);
             Height = Math.Min(Height, area.Height);
+            SizeChanged += (s, e) =>
+            {
+                double scale = FitScale(ActualWidth, ActualHeight);
+                RootGrid.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
+            };
 
             TxtVersion.Text = $"v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
 

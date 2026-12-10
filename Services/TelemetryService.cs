@@ -110,6 +110,7 @@ namespace WinGovernor.Services
         public void TrackCrash(Exception ex, string source)
         {
             if (!Enabled) return;
+            if (ex is AggregateException agg) ex = agg.Flatten().InnerException ?? ex; // the wrapper says nothing about the cause
             var frames = new StackTrace(ex).GetFrames()
                 .Select(f => f.GetMethod()).Where(m => m != null)
                 .Select(m => $"{m!.DeclaringType?.FullName}.{m.Name}").Take(8).ToList();

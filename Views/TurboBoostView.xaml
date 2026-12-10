@@ -13,11 +13,11 @@
             <StackPanel Margin="0,0,0,24">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                     <TextBlock Text="TURBO BOOST &amp; RAM PURGE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
-                    <TextBlock Text=" • KERNEL-LEVEL ACCELERATION" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextDisabled}"/>
+                    <TextBlock Text=" • KERNEL-LEVEL ACCELERATION" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
                 </StackPanel>
                 <TextBlock Text="System Acceleration Profiles" FontSize="26" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
                 <TextBlock Text="Select a mode to suppress unnecessary background telemetry, pause latency-inducing services, and optimize physical memory allocation." 
-                           FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
+                           TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
             </StackPanel>
 
             <!-- Main Profiles Grid (2x2) -->
@@ -74,7 +74,7 @@
                         </StackPanel>
 
                         <Button x:Name="BtnGameBoost" Grid.Row="3" Content="Activate Game Boost" Style="{StaticResource PrimaryButton}" 
-                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnGameBoost_Click"/>
+                                Click="BtnGameBoost_Click"/>
                     </Grid>
                 </Border>
 
@@ -117,7 +117,7 @@
                         </StackPanel>
 
                         <Button x:Name="BtnWorkBoost" Grid.Row="3" Content="Activate Work Boost" Style="{StaticResource PrimaryButton}" 
-                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnWorkBoost_Click"/>
+                                Click="BtnWorkBoost_Click"/>
                     </Grid>
                 </Border>
 
@@ -163,7 +163,7 @@
 
                         <!-- Activate Button -->
                         <Button x:Name="BtnStudyMode" Grid.Row="3" Content="Activate Study Mode" Style="{StaticResource PrimaryButton}" 
-                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnStudyMode_Click"/>
+                                Click="BtnStudyMode_Click"/>
                     </Grid>
                 </Border>
 
@@ -209,7 +209,7 @@
 
                         <!-- Activate Button -->
                         <Button x:Name="BtnCallMode" Grid.Row="3" Content="Activate Call Boost" Style="{StaticResource PrimaryButton}" 
-                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnCallMode_Click"/>
+                                Click="BtnCallMode_Click"/>
                     </Grid>
                 </Border>
 
@@ -255,7 +255,7 @@
 
                         <!-- Activate Button -->
                         <Button x:Name="BtnIdleMode" Grid.Row="3" Content="Activate Idle Boost" Style="{StaticResource PrimaryButton}" 
-                                Background="{DynamicResource AccentPrimary}" Foreground="White" Click="BtnIdleMode_Click"/>
+                                Click="BtnIdleMode_Click"/>
                     </Grid>
                 </Border>
             </Grid>

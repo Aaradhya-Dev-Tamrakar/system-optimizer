@@ -384,5 +384,45 @@ namespace WinGovernor.Native
                 return false;
             }
         }
+
+        #region Power plans
+        // Fixed GUIDs from winnt.h: processor subgroup, and its "minimum processor state" setting.
+        private static readonly Guid ProcessorSubgroup = new("54533251-82be-4824-96c1-47b60b740d00");
+        private static readonly Guid MinProcessorState = new("893dee8e-2bef-41e0-89c6-b55d0929964c");
+        private const uint ERROR_FILE_NOT_FOUND = 2;
+
+        [DllImport("powrprof.dll")]
+        private static extern uint PowerGetActiveScheme(IntPtr rootKey, out IntPtr schemeGuid);
+
+        [DllImport("powrprof.dll")]
+        private static extern uint PowerSetActiveScheme(IntPtr rootKey, in Guid schemeGuid);
+
+        [DllImport("powrprof.dll")]
+        private static extern uint PowerReadACValueIndex(IntPtr rootKey, in Guid schemeGuid, in Guid subgroup, in Guid setting, out uint value);
+
+        [DllImport("powrprof.dll")]
+        private static extern uint PowerWriteACValueIndex(IntPtr rootKey, in Guid schemeGuid, in Guid subgroup, in Guid setting, uint value);
+
+        public static Guid? GetActivePowerPlan()
+        {
+            if (PowerGetActiveScheme(IntPtr.Zero, out IntPtr ptr) != 0) return null;
+            try { return Marshal.PtrToStructure<Guid>(ptr); }
+            finally { Marshal.FreeHGlobal(ptr); } // calls LocalFree, as the API requires
+        }
+
+        /// <summary>The plan's plugged-in minimum processor state in percent, or null if it can't be read.</summary>
+        public static int? GetAcMinProcessorState(Guid plan) =>
+            PowerReadACValueIndex(IntPtr.Zero, plan, ProcessorSubgroup, MinProcessorState, out uint value) == 0 ? (int)value : null;
+
+        public static void SetAcMinProcessorState(Guid plan, int percent)
+        {
+            uint rc = PowerWriteACValueIndex(IntPtr.Zero, plan, ProcessorSubgroup, MinProcessorState, (uint)percent);
+            if (rc == ERROR_FILE_NOT_FOUND) return; // the plan was deleted since
+            if (rc != 0) throw new System.ComponentModel.Win32Exception((int)rc);
+
+            // Windows only picks up an edited plan when a plan is activated.
+            if (GetActivePowerPlan() is { } active) PowerSetActiveScheme(IntPtr.Zero, active);
+        }
+        #endregion
     }
 }

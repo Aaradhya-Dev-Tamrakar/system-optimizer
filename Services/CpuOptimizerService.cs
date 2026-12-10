@@ -70,7 +70,8 @@ namespace WinGovernor.Services
             }
         }
         public double AutoTameCpuThreshold { get; set; } = 75.0; // Trigger when overall CPU > 75%
-        public double SingleProcessHogThreshold { get; set; } = 12.0; // Or single background process > 12%
+        // Or a single background process using about 2.5 threads. 12% alone is only half a thread on a 4-thread CPU.
+        public double SingleProcessHogThreshold { get; set; } = Math.Max(12.0, 250.0 / Environment.ProcessorCount);
 
         public event Action<CpuCleanResult>? OnCpuAutoTamed;
         public event Action<CpuCleanResult>? OnCpuCleanPerformed;

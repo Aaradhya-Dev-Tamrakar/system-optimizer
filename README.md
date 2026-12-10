@@ -43,7 +43,7 @@ WinGovernor calls the NT memory manager directly:
   - free RAM falls below 5% while standby still holds at least 5% (catches low-RAM machines where the cache never gets big but free memory runs out).
 
 ### 2. Turbo Boost profiles
-Each profile pauses a set of services and ends a set of processes. Turning the boost off restarts every service it paused and puts back any process priority it changed. Power plans are left alone (see section 6).
+Each profile pauses a set of services and ends a set of processes. Turning the boost off restarts every service it paused and puts back any process priority it changed. Services also come back if you exit or update during a boost, and on the next launch after a crash. Power plans are left alone (see section 6).
 
 | Profile | Services paused | What else it does |
 |---|---|---|
@@ -53,17 +53,19 @@ Each profile pauses a set of services and ends a set of processes. Turning the b
 | **Online Call** | Telemetry, indexers, `BITS`, `DoSvc`, Xbox services | Raises WhatsApp, Zoom, Teams and Discord to *AboveNormal* priority. The audio and network stack is left alone |
 | **Idle** | Telemetry, indexers, Xbox services | Applies EcoQoS to background CPU hogs for a quiet, low-power cooldown |
 
-The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate`, `MicrosoftEdgeUpdate`, `OneDrive`, `GameBarFTServer`, `Cortana`, the Killer and Intel `esrv` agents, and the Acer AICO / DI agents.
+The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate`, `MicrosoftEdgeUpdate`, `GameBarFTServer`, `Cortana`, the Killer and Intel `esrv` agents, and the Acer AICO / DI agents.
 
 ### 3. CPU cooldown and hog tamer
 - Shows CPU load live, with a status badge for the current threshold.
 - Finds the top background CPU users. Foreground apps and protected OS processes are never touched.
-- **Auto-tamer**, on by default, puts hogs in EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) at Idle priority.
+- **Auto-tamer**, on by default, puts hogs in EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) at Idle priority. A single background app counts as a hog at about 2.5 CPU threads (never below 12% of the whole CPU), or any background app once total load reaches 75%.
 
 ### 4. Startup and registry tweaks
 - **Auto-start.** A scheduled task starts WinGovernor at logon with highest privileges. It starts hidden in the tray; the window is never shown at boot. It runs on battery too. Scheduled tasks do not appear in Task Manager's Startup apps list; look for `WinGovernor_Autostart` in Task Scheduler.
 - **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy.
-- **Tweaks.** Each one has its own switch:
+- **Tweaks.** Each one has its own switch. Only tweaks that apply to this PC are listed.
+- **Revert.** Before changing anything, WinGovernor saves the value your PC had, under `HKLM\SOFTWARE\WinGovernor`. Revert puts exactly that back. *Revert All* leaves alone any tweak that was already on before originals were saved; switching one of those off by hand asks first, because it can only use typical defaults.
+
 
 | Tweak | Effect |
 |---|---|
@@ -72,13 +74,13 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 | Prioritize foreground apps | Gives 100% of CPU scheduling to foreground tasks |
 | Disable diagnostic data and telemetry | Stops diagnostic uploads |
 | CPU scheduler, MMCSS and timer resolution | `Win32PrioritySeparation = 0x26`, MMCSS Audio/Games set to High, global timer-resolution requests enabled |
-| Lower Balanced AC minimum processor state | Lowers the minimum from 80% to 5%, so the CPU idles at lower clocks and the fans are quieter |
+| Let the CPU idle at lower clocks when plugged in | Lowers the current power plan's plugged-in minimum processor state to 5%, so the fans are quieter. Listed only when it is higher than that |
 | Updaters and storage tiering to Manual | Google Play Games services, versioned `GoogleUpdater*`, `edgeupdate`, `TieringEngineService` |
 | Dev-lab daemons to Manual | `mosquitto` and leftover EDA licence servers |
 
-**Hardware-specific tweaks.** The following tweaks were tuned on an Acer laptop with a Core Ultra 7 155H and Killer BE1750x Wi-Fi. On other hardware they have nothing to change.
+**Hardware-specific tweaks.** These appear only on PCs that have the matching services or Wi-Fi adapter.
 - Disable Killer Performance Suite and its network telemetry
-- Tune Killer Wi-Fi 7 for low-latency calls: turn off packet coalescing and MIMO power save, turn on Throughput Booster
+- Tune Wi-Fi for low-latency calls: turn off packet coalescing and MIMO power save, turn on Throughput Booster
 - Disable Intel System Usage Report and Energy Server (`esrv.exe`)
 - Disable Intel DTT telemetry (`dptftcs`). The `ipfsvc` thermal engine keeps running
 - Set OEM bloat and DSA updaters to Manual
@@ -126,6 +128,8 @@ dotnet publish WinGovernor.csproj -c Release -r win-x64 --self-contained true -p
 ```
 
 ### Headless service debloat
+> Unlike the app, this script does not save your original settings, so it cannot be undone automatically. Use the app's tweaks instead unless you know you want it.
+
 To tune services without the GUI, right-click **`Run-Optimization.bat`** → **Run as administrator**. It runs `optimize-services.ps1`, which:
 - disables Intel and Killer telemetry (`IntelCollectorService`, `IntelTelemetryAgent`, Killer Analytics, `Killer Network Service`);
 - disables Intel System Usage Report (`ESRV_SVC_QUEENCREEK`, `USER_ESRV`, `SUR QC SAM`);
@@ -158,7 +162,9 @@ system-optimizer/
 │   ├── RamOptimizerService.cs    # Working-set trim, standby purge, auto-purge watchdog
 │   ├── TurboBoostService.cs      # Game/Work/Study/Call/Idle profiles and restore
 │   ├── CpuOptimizerService.cs    # Hog detection and EcoQoS tamer
+│   ├── PausedServices.cs         # Services a boost paused, kept until they run again
 │   ├── SystemTweakService.cs     # Registry and service tweaks
+│   ├── TweakSnapshot.cs          # Saves and restores the values tweaks change
 │   ├── StartupManagerService.cs  # Logon scheduled task (self-healing)
 │   ├── HungProcessWatchdogService.cs # IsHungAppWindow polling and events
 │   ├── PowerPlanService.cs       # Power plan list and switch
@@ -170,6 +176,7 @@ system-optimizer/
 ├── optimize-services.ps1         # Headless service debloat
 ├── SYSTEM_OPTIMIZATION_LOG.md    # Audit and tuning log
 ├── scripts/verify.py             # CI verification gate
+├── tests/WinGovernor.Tests/      # xUnit tests: `dotnet test tests/WinGovernor.Tests`
 ├── sync.bat / sync.ps1           # Build check, secret scan, commit and push
 └── .github/                      # CI workflow, issue and PR templates
 ```
@@ -196,7 +203,7 @@ system-optimizer/
 
 `sync.ps1` pulls with rebase, runs `dotnet build`, scans the staged diff for secrets, commits and pushes. Pass `-SkipBuild` to skip the build or `-NoPush` to commit without pushing.
 
-4. Open a PR with the PR template, which asks for test proof and screenshots. CI (`.github/workflows/verification.yml`) runs `python scripts/verify.py`. It checks the required files, C# file integrity, that no synthetic SHAs appear, the workflows, and theme contrast.
+4. Open a PR with the PR template, which asks for test proof and screenshots. CI (`.github/workflows/verification.yml`) runs `python scripts/verify.py`. It checks the required files, C# file integrity, that no synthetic SHAs appear, the workflows, and theme contrast. A second job builds the app on Windows and runs the tests.
 
 ---
 

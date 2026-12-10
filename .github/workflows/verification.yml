@@ -27,3 +27,19 @@ jobs:
       - name: Run Deterministic Verification
         run: |
           python scripts/verify.py
+
+  test:
+    name: Build and Test (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run tests
+        run: dotnet test tests/WinGovernor.Tests -c Release

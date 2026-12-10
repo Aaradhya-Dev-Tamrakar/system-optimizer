@@ -46,7 +46,9 @@ function handle_(e) {
       if (k === 't' || k === 'ts') return;
       data[clean_(k, 40)] = typeof ev[k] === 'object' ? clean_(JSON.stringify(ev[k]), 1500) : clean_(ev[k], 300);
     });
-    rows.push([received, clean_(msg.id, 40), clean_(msg.ver, 20), ev.t, clean_(ev.ts, 40), JSON.stringify(data)]);
+    // setValues runs text starting with "=" as a formula even in a plain-text cell. A leading apostrophe always stores it as text.
+    rows.push([received].concat([clean_(msg.id, 40), clean_(msg.ver, 20), ev.t, clean_(ev.ts, 40), JSON.stringify(data)]
+      .map(function (text) { return "'" + text; })));
   });
 
   var used = Number(props.getProperty('capRows') || 0);
@@ -54,8 +56,6 @@ function handle_(e) {
   if (rows.length) {
     var sheet = sheet_('Events', ['received', 'installId', 'appVersion', 'type', 'clientTime', 'data']);
     var range = sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length);
-    // Plain text, so a value starting with = + - @ is never run as a formula. Column 1 stays a real date for purgeOld.
-    range.offset(0, 1, rows.length, rows[0].length - 1).setNumberFormat('@');
     range.setValues(rows);
     props.setProperty('capRows', String(used + rows.length));
   }

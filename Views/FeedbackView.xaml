@@ -6,8 +6,55 @@
         <StackPanel Margin="28,24" MaxWidth="960">
             <StackPanel Margin="0,0,0,24">
                 <TextBlock Text="FEEDBACK &amp; PRIVACY" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                <TextBlock Text="What WinGovernor shares" FontSize="26" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
-                <TextBlock Text="Nothing is sent unless you turn it on here. You can turn it off at any time, which also deletes what is waiting to be sent." FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                <TextBlock Text="Send feedback" FontSize="26" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+                <TextBlock Text="Found a bug or have an idea? It goes straight to the maintainer. No account needed." FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <Border Style="{StaticResource CardPanel}" Margin="0,0,0,28" Padding="16,14">
+                <StackPanel>
+                    <WrapPanel Margin="0,0,0,10">
+                        <RadioButton x:Name="KindBug" GroupName="FeedbackKind" Content="Bug" IsChecked="True" Style="{StaticResource FilterChip}"/>
+                        <RadioButton x:Name="KindIdea" GroupName="FeedbackKind" Content="Idea" Style="{StaticResource FilterChip}"/>
+                        <RadioButton x:Name="KindOther" GroupName="FeedbackKind" Content="Other" Style="{StaticResource FilterChip}"/>
+                    </WrapPanel>
+
+                    <TextBlock x:Name="LblMessage" Text="What happened, or what would you like?" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtMessage" Style="{StaticResource DarkTextBox}" AcceptsReturn="True" TextWrapping="Wrap" Height="110" MaxLength="4000"
+                             VerticalScrollBarVisibility="Auto" TextChanged="TxtMessage_TextChanged"
+                             AutomationProperties.LabeledBy="{Binding ElementName=LblMessage}"/>
+
+                    <WrapPanel Margin="0,10,0,10">
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock x:Name="LblRating" Text="Rating (optional)" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="CmbRating" Width="130" FontSize="12" SelectedIndex="0" AutomationProperties.LabeledBy="{Binding ElementName=LblRating}">
+                                <ComboBoxItem Content="No rating"/>
+                                <ComboBoxItem Content="1 (poor)"/>
+                                <ComboBoxItem Content="2"/>
+                                <ComboBoxItem Content="3"/>
+                                <ComboBoxItem Content="4"/>
+                                <ComboBoxItem Content="5 (great)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock x:Name="LblContact" Text="Name or email, if you want a reply (optional)" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtContact" Style="{StaticResource DarkTextBox}" Width="300" MaxLength="120" AutomationProperties.LabeledBy="{Binding ElementName=LblContact}"/>
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <CheckBox x:Name="ChkIncludePc" Content="Include PC details" IsChecked="True" FontSize="12.5" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Left"/>
+                    <TextBlock Text="Processor, memory, graphics, Wi-Fi card, PC model, Windows version and language. If sharing is on below, your install ID is included too." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="24,2,0,12"/>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BtnSend" Content="Send" IsEnabled="False" Style="{StaticResource PrimaryButton}" Padding="18,7" FontSize="12" Click="BtnSend_Click"/>
+                        <TextBlock x:Name="TxtSendStatus" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" MaxWidth="560" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock Text="What WinGovernor shares" FontSize="20" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+                <TextBlock Text="Apart from feedback you send yourself, nothing leaves this PC unless you turn it on here. You can turn it off at any time, which also deletes what is waiting to be sent." FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
             </StackPanel>
 
             <Border Style="{StaticResource CardPanel}" Margin="0,0,0,16" Padding="16,14">
@@ -34,7 +81,7 @@
             <Border Style="{StaticResource CardPanel}" Margin="0,0,0,16" Padding="16,14">
                 <StackPanel>
                     <TextBlock Text="Your install ID" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                    <TextBlock Text="A random number, not linked to you. To have your data deleted, send it to the maintainer." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                    <TextBlock Text="A random number, not linked to you unless you add your name to feedback while sharing is on. To have your data deleted, send it to the maintainer." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,8"/>
                     <StackPanel Orientation="Horizontal">
                         <TextBox x:Name="TxtInstallId" IsReadOnly="True" Style="{StaticResource DarkTextBox}" Width="300" FontFamily="Cascadia Code, Consolas" Margin="0,0,8,0"/>
                         <Button Content="Copy" Style="{StaticResource SecondaryButton}" Padding="12,5" FontSize="11" Click="BtnCopyId_Click"/>

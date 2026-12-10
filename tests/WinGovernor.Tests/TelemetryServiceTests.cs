@@ -169,6 +169,50 @@ public sealed class TelemetryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Feedback_works_with_sharing_off_and_sends_only_what_was_chosen()
+    {
+        var t = Create();
+        string? sent = null;
+        Func<string, Task<string>> post = p => { sent = p; return Task.FromResult("ok"); };
+
+        Assert.Equal(FeedbackResult.Sent, await t.SendFeedbackAsync("bug", " It froze ", null, " ", includePc: false, post));
+        using (var doc = JsonDocument.Parse(sent!))
+        {
+            var fb = doc.RootElement.GetProperty("feedback");
+            Assert.Equal("It froze", fb.GetProperty("message").GetString());
+            foreach (var name in new[] { "rating", "contact", "id", "device" }) Assert.Equal(JsonValueKind.Null, fb.GetProperty(name).ValueKind);
+            Assert.False(doc.RootElement.TryGetProperty("batch", out _)); // an older receiver must reject it
+        }
+        Assert.False(t.HasAnswered);
+
+        t.SetConsent(true, false);
+        await t.SendFeedbackAsync("idea", "Add X", 4, "someone", includePc: true, post);
+        using (var doc = JsonDocument.Parse(sent!))
+        {
+            var fb = doc.RootElement.GetProperty("feedback");
+            Assert.Equal(4, fb.GetProperty("rating").GetInt32());
+            Assert.Equal("someone", fb.GetProperty("contact").GetString());
+            Assert.Equal(t.InstallId, fb.GetProperty("id").GetString());
+            Assert.True(fb.GetProperty("device").TryGetProperty("cpu", out _));
+        }
+    }
+
+    [Theory]
+    [InlineData("ok", FeedbackResult.Sent)]
+    [InlineData("full", FeedbackResult.Full)]
+    [InlineData("rejected", FeedbackResult.Failed)]
+    [InlineData("<html>error page</html>", FeedbackResult.Failed)]
+    public async Task Feedback_counts_as_sent_only_when_the_receiver_stored_it(string reply, FeedbackResult expected) =>
+        Assert.Equal(expected, await Create().SendFeedbackAsync("bug", "x", null, null, false, _ => Task.FromResult(reply)));
+
+    [Fact]
+    public async Task Feedback_reports_failure_when_offline_or_unconfigured()
+    {
+        Assert.Equal(FeedbackResult.Failed, await Create().SendFeedbackAsync("bug", "x", null, null, false, _ => throw new HttpRequestException("offline")));
+        Assert.Equal(FeedbackResult.Failed, await Create(endpoint: "").SendFeedbackAsync("bug", "x", null, null, false, _ => Task.FromResult("ok")));
+    }
+
+    [Fact]
     public void Existing_users_are_asked_again_if_the_consent_version_rises()
     {
         var t = Create();

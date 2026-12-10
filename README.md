@@ -99,7 +99,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Power plans** are switched separately from boosts: Balanced, High Performance or Ultimate Performance in one click.
 
 ### Privacy and feedback
-WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the **Feedback & Privacy** tab (`Ctrl+4`) to change your choices or see the data waiting to be sent.
+The **Feedback & Privacy** tab (`Ctrl+4`) has a form for bugs and ideas, with no account needed. Otherwise WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the same tab to change your choices or see the data waiting to be sent.
 
 Settings such as auto-purge, auto-tamer and the watchdog are saved under `HKCU\Software\WinGovernor` and kept across reboots.
 

@@ -41,6 +41,34 @@ namespace WinGovernor.Views
             OnStatusNotification?.Invoke(health ? "Sharing is on." : "Sharing is off. Anything waiting to be sent was deleted.");
         }
 
+        private void TxtMessage_TextChanged(object sender, TextChangedEventArgs e) =>
+            BtnSend.IsEnabled = !string.IsNullOrWhiteSpace(TxtMessage.Text);
+
+        private async void BtnSend_Click(object sender, RoutedEventArgs e)
+        {
+            string kind = KindBug.IsChecked == true ? "bug" : KindIdea.IsChecked == true ? "idea" : "other";
+            int? rating = CmbRating.SelectedIndex > 0 ? CmbRating.SelectedIndex : null;
+            string message = TxtMessage.Text;
+
+            BtnSend.IsEnabled = TxtMessage.IsEnabled = false;
+            TxtSendStatus.Text = "Sending...";
+            var result = await TelemetryService.Current.SendFeedbackAsync(kind, message, rating, TxtContact.Text, ChkIncludePc.IsChecked == true);
+            TxtMessage.IsEnabled = true;
+
+            TxtSendStatus.Text = result switch
+            {
+                FeedbackResult.Sent => "Sent. Thank you!",
+                FeedbackResult.Full => "Today's feedback limit has been reached, so this was not sent. Please try again tomorrow.",
+                _ => "Could not send. Your text is still here. Check your connection, or try again later."
+            };
+            if (result == FeedbackResult.Sent)
+            {
+                TxtMessage.Clear();
+                CmbRating.SelectedIndex = 0;
+            }
+            BtnSend.IsEnabled = !string.IsNullOrWhiteSpace(TxtMessage.Text);
+        }
+
         private void BtnCopyId_Click(object sender, RoutedEventArgs e)
         {
             if (TelemetryService.Current.InstallId is { } id) Clipboard.SetText(id);

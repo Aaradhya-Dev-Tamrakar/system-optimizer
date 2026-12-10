@@ -217,6 +217,39 @@ namespace WinGovernor.Services
             return await resp.Content.ReadAsStringAsync();
         }
 
+        // ---- feedback ----
+
+        /// <summary>Sends one message the user wrote. Pressing Send is the consent, so this works with telemetry off; the install ID goes along only when it is on.</summary>
+        public async Task<FeedbackResult> SendFeedbackAsync(string kind, string message, int? rating, string? contact, bool includePc, Func<string, Task<string>>? post = null)
+        {
+            if (_endpoint.Length == 0) return FeedbackResult.Failed;
+            try
+            {
+                // No "batch" field: a receiver older than this form then answers "rejected", not an "ok" for something it never stored.
+                string payload = JsonSerializer.Serialize(new
+                {
+                    v = 1,
+                    ver = AppVersion(),
+                    feedback = new
+                    {
+                        kind,
+                        message = message.Trim(),
+                        rating,
+                        contact = string.IsNullOrWhiteSpace(contact) ? null : contact.Trim(),
+                        id = Enabled ? InstallId : null,
+                        device = includePc ? DeviceProfile.Collect() : null
+                    }
+                });
+                string reply = post != null ? await post(payload) : await Post(payload);
+                return reply.Trim() switch { "ok" => FeedbackResult.Sent, "full" => FeedbackResult.Full, _ => FeedbackResult.Failed };
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Feedback] send failed: {ex.Message}");
+                return FeedbackResult.Failed;
+            }
+        }
+
         // ---- daily usage ----
 
         private sealed class Usage
@@ -301,6 +334,9 @@ namespace WinGovernor.Services
             try { File.Delete(path); } catch { }
         }
     }
+
+    /// <summary>Full means the receiver has reached its daily limit and did not store the message.</summary>
+    public enum FeedbackResult { Sent, Full, Failed }
 
     /// <summary>Hardware facts from the registry, with no PC name, user name or serial number.</summary>
     public static class DeviceProfile

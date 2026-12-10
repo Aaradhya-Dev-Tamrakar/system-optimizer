@@ -1,9 +1,13 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace WinGovernor.Services
@@ -70,23 +74,7 @@ namespace WinGovernor.Services
 
             try
             {
-                using (var resp = await Http.GetAsync(update.ExeUrl, HttpCompletionOption.ResponseHeadersRead))
-                {
-                    resp.EnsureSuccessStatusCode();
-                    long? total = resp.Content.Headers.ContentLength;
-                    await using var src = await resp.Content.ReadAsStreamAsync();
-                    await using var dst = File.Create(staged);
-                    var buffer = new byte[81920];
-                    long done = 0;
-                    int read, lastPct = -1;
-                    while ((read = await src.ReadAsync(buffer)) > 0)
-                    {
-                        await dst.WriteAsync(buffer.AsMemory(0, read));
-                        done += read;
-                        int pct = total > 0 ? (int)(done * 100 / total.Value) : -1;
-                        if (pct != lastPct) { lastPct = pct; progress?.Report(pct); }
-                    }
-                }
+                await DownloadAsync(Http, update.ExeUrl, staged, progress, TimeSpan.FromSeconds(30));
 
                 string actual;
                 await using (var fs = File.OpenRead(staged))
@@ -115,6 +103,84 @@ namespace WinGovernor.Services
 
             // --replace: the new copy must close this one instead of handing off to it.
             Process.Start(new ProcessStartInfo { FileName = current, Arguments = "--replace", UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(current)! });
+        }
+
+        private const int Connections = 8, Attempts = 5;
+
+        /// <summary>
+        /// Downloads in parallel parts, because GitHub can limit each connection to a crawl. Uses one connection if the server has no range support.
+        /// A part that stalls for <paramref name="idleLimit"/> or breaks resumes where it stopped. The caller checks the SHA-256 of the result.
+        /// </summary>
+        public static async Task DownloadAsync(HttpClient http, string url, string path, IProgress<int>? progress, TimeSpan idleLimit)
+        {
+            long? total;
+            bool ranges;
+            using (var head = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, url)))
+            {
+                head.EnsureSuccessStatusCode();
+                total = head.Content.Headers.ContentLength;
+                ranges = total > 0 && head.Headers.AcceptRanges.Contains("bytes");
+            }
+
+            using var file = File.OpenHandle(path, FileMode.Create, FileAccess.Write, FileShare.None, FileOptions.Asynchronous);
+            var gate = new object();
+            long done = 0;
+            int lastPct = -1;
+
+            void Report(long bytes)
+            {
+                lock (gate)
+                {
+                    done += bytes;
+                    int pct = total > 0 ? (int)(done * 100 / total.Value) : -1;
+                    if (pct != lastPct) { lastPct = pct; progress?.Report(pct); }
+                }
+            }
+
+            if (!ranges)
+            {
+                await FetchAsync(0, null);
+                return;
+            }
+
+            long size = total!.Value, part = (size + Connections - 1) / Connections;
+            using var stop = new CancellationTokenSource(); // one part giving up ends the others
+            await Task.WhenAll(Enumerable.Range(0, Connections).Where(i => i * part < size).Select(async i =>
+            {
+                long from = i * part, to = Math.Min(from + part, size) - 1;
+                for (int attempt = 1; from <= to; attempt++)
+                {
+                    try { await FetchAsync(from, to, n => from += n, stop.Token); }
+                    catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException
+                                               && attempt < Attempts && !stop.IsCancellationRequested) { }
+                    catch { stop.Cancel(); throw; }
+                }
+            }));
+
+            async Task FetchAsync(long from, long? to, Action<int>? advanced = null, CancellationToken token = default)
+            {
+                using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
+                idle.CancelAfter(idleLimit);
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (to != null) request.Headers.Range = new RangeHeaderValue(from, to);
+                using var resp = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, idle.Token);
+                resp.EnsureSuccessStatusCode();
+                if (to != null && resp.StatusCode != HttpStatusCode.PartialContent) throw new HttpRequestException("The server ignored the requested range.");
+
+                await using var src = await resp.Content.ReadAsStreamAsync(idle.Token);
+                var buffer = new byte[81920];
+                int read;
+                while ((to == null || from <= to)
+                       && (read = await src.ReadAsync(buffer.AsMemory(0, to == null ? buffer.Length : (int)Math.Min(buffer.Length, to.Value - from + 1)), idle.Token)) > 0)
+                {
+                    await RandomAccess.WriteAsync(file, buffer.AsMemory(0, read), from, token);
+                    from += read;
+                    advanced?.Invoke(read);
+                    Report(read);
+                    idle.CancelAfter(idleLimit);
+                }
+                if (from <= to) throw new IOException("The connection closed early.");
+            }
         }
     }
 }

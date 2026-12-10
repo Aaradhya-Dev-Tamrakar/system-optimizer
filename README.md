@@ -22,9 +22,9 @@ irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/mai
 
 Or download the exe directly:
 
-**[WinGovernor.exe (v2.3.0)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.3.0/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
+**[WinGovernor.exe (v2.4.0)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.4.0/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
 
-- Release notes: [v2.3.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.3.0)
+- Release notes: [v2.4.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.4.0)
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
 
 ---
@@ -150,7 +150,7 @@ system-optimizer/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net8.0-windows WPF, v2.3.0
+├── WinGovernor.csproj            # net8.0-windows WPF, v2.4.0
 ├── Assets/                       # App icon (ico/png) and logo.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling

@@ -7,6 +7,10 @@ var MAX_BODY = 100000;          // characters per request
 var MAX_EVENTS = 100;           // per request
 var DAILY_ROW_CAP = 5000;       // rows per day across all testers
 var RETENTION_DAYS = 90;
+var FEEDBACK_DAILY_CAP = 200;   // feedback messages per day, separate so a telemetry flood cannot block them
+var ALERT_DAILY_CAP = 20;       // feedback emails per day
+var MAX_MESSAGE = 4000;         // characters, same as the app's message box
+var FEEDBACK_KINDS = ['bug', 'idea', 'other'];
 var EVENT_TYPES = ['device', 'usage', 'tweak', 'boost', 'crash', 'hang', 'hang_end', 'throttled'];
 
 function doPost(e) {
@@ -26,11 +30,14 @@ function handle_(e) {
   if (!body || body.length > MAX_BODY) return 'rejected';
   var msg;
   try { msg = JSON.parse(body); } catch (err) { return 'rejected'; }
-  if (!msg || msg.v !== 1 || typeof msg.batch !== 'string' || msg.batch.length > 64) return 'rejected';
+  if (!msg || msg.v !== 1) return 'rejected';
 
   var props = PropertiesService.getScriptProperties();
   var today = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd');
-  if (props.getProperty('capDay') !== today) { props.setProperty('capDay', today); props.setProperty('capRows', '0'); }
+  if (props.getProperty('capDay') !== today) props.setProperties({ capDay: today, capRows: '0', capFeedback: '0' });
+
+  if (msg.feedback) return feedback_(msg, props);
+  if (typeof msg.batch !== 'string' || msg.batch.length > 64) return 'rejected';
 
   // A batch already stored is acknowledged again, so the app can drop it.
   var cache = CacheService.getScriptCache();
@@ -46,9 +53,7 @@ function handle_(e) {
       if (k === 't' || k === 'ts') return;
       data[clean_(k, 40)] = typeof ev[k] === 'object' ? clean_(JSON.stringify(ev[k]), 1500) : clean_(ev[k], 300);
     });
-    // setValues runs text starting with "=" as a formula even in a plain-text cell. A leading apostrophe always stores it as text.
-    rows.push([received].concat([clean_(msg.id, 40), clean_(msg.ver, 20), ev.t, clean_(ev.ts, 40), JSON.stringify(data)]
-      .map(function (text) { return "'" + text; })));
+    rows.push([received].concat([clean_(msg.id, 40), clean_(msg.ver, 20), ev.t, clean_(ev.ts, 40), JSON.stringify(data)].map(asText_)));
   });
 
   var used = Number(props.getProperty('capRows') || 0);
@@ -61,6 +66,49 @@ function handle_(e) {
   }
   cache.put('b_' + msg.batch, '1', 21600);
   return 'ok';
+}
+
+/** Stores one message from the app's feedback form. Replies 'full', never a false 'ok', when today's limit is reached. */
+function feedback_(msg, props) {
+  var fb = msg.feedback;
+  if (FEEDBACK_KINDS.indexOf(fb.kind) < 0 || typeof fb.message !== 'string') return 'rejected';
+  // Line breaks are kept; other control characters are not.
+  var text = fb.message.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().substring(0, MAX_MESSAGE);
+  if (!text) return 'rejected';
+
+  var used = Number(props.getProperty('capFeedback') || 0);
+  if (used >= FEEDBACK_DAILY_CAP) return 'full';
+
+  var rating = [1, 2, 3, 4, 5].indexOf(fb.rating) < 0 ? '' : fb.rating;
+  var contact = clean_(fb.contact, 120);
+  var version = clean_(msg.ver, 20);
+  var device = fb.device ? clean_(JSON.stringify(fb.device), 1500) : '';
+  sheet_('Feedback', ['received', 'type', 'rating', 'message', 'contact', 'appVersion', 'installId', 'device'])
+    .appendRow([new Date(), fb.kind, rating].concat([text, contact, version, clean_(fb.id, 40), device].map(asText_)));
+  props.setProperty('capFeedback', String(used + 1));
+
+  if (used < ALERT_DAILY_CAP) {
+    // The message is already stored, so a failed email must not make the app report a failure.
+    try {
+      alert_('WinGovernor feedback: ' + fb.kind, text + '\n\nRating: ' + (rating || 'none') + '\nFrom: ' + (contact || 'not given') +
+        '\nApp version: ' + version + '\nPC: ' + (device || 'not included') + '\n\n' + book_().getUrl());
+    } catch (err) { console.log('Alert failed: ' + err); }
+  }
+  return 'ok';
+}
+
+function alert_(subject, body) {
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), subject, body);
+}
+
+/** Run once from the editor to approve the email permission. It sends you a test email. */
+function sendTestAlert() {
+  alert_('WinGovernor feedback: test', 'Feedback alerts are working.');
+}
+
+/** A sheet runs text starting with "=" as a formula even in a plain-text cell. A leading apostrophe always stores it as text. */
+function asText_(text) {
+  return "'" + text;
 }
 
 function clean_(value, max) {
@@ -88,14 +136,18 @@ function sheet_(name, header) {
   return sheet;
 }
 
-/** Run once from the editor to delete telemetry older than 90 days every night. */
+/** Run once from the editor to delete telemetry and feedback older than 90 days every night. */
 function installRetentionTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'purgeOld') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('purgeOld').timeBased().everyDays(1).atHour(3).create();
 }
 
 function purgeOld() {
-  var sheet = book_().getSheetByName('Events');
+  ['Events', 'Feedback'].forEach(purgeSheet_);
+}
+
+function purgeSheet_(name) {
+  var sheet = book_().getSheetByName(name);
   if (!sheet || sheet.getLastRow() < 2) return;
   var cutoff = new Date(Date.now() - RETENTION_DAYS * 86400000);
   var times = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();

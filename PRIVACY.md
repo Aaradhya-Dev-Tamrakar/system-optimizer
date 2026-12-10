@@ -1,6 +1,6 @@
 # Privacy
 
-WinGovernor shares nothing by default. On first use, a screen asks two separate questions. You can change either answer any time under **Feedback & Privacy** (Ctrl+4).
+WinGovernor sends nothing automatically by default. On first use, a screen asks two separate questions. You can change either answer any time under **Feedback & Privacy** (Ctrl+4).
 
 ## What is shared, if you opt in
 
@@ -16,13 +16,19 @@ WinGovernor shares nothing by default. On first use, a screen asks two separate 
 
 **"Also share app names"** adds the process name (for example `chrome.exe`) to the hang and slowdown events. It never includes a path or window title.
 
+## When you send feedback
+
+The form on the **Feedback & Privacy** tab sends only when you press **Send**, and works even if sharing is off. It sends your message, its type, the app version, and, if you fill them in, your rating and your name or email. **Include PC details** adds the hardware profile from the table above; untick it to leave that out. If sharing is on, your install ID is included so the message can be matched with your crash reports.
+
+Each message is also emailed to the maintainer's own Google account, up to a daily limit.
+
 ## What is never shared
 
-Your PC name, Windows user name, serial numbers, IP address from the app, file paths, window titles, documents, browsing, or the exact times you use the app.
+Your PC name, Windows user name, serial numbers, IP address from the app, file paths, window titles, documents, browsing, or the exact times you use the app. The only exception is anything you type into the feedback form yourself.
 
 ## Where it goes and how long it stays
 
-Events are sent to a private Google Sheet owned by the maintainer, whom you know. Data older than 90 days is deleted automatically. Sending is by HTTPS.
+Events and feedback are sent to a private Google Sheet owned by the maintainer, whom you know. Rows older than 90 days are deleted automatically. The maintainer deletes feedback emails by hand. Sending is by HTTPS.
 
 ## Your install ID
 
@@ -32,6 +38,6 @@ Turning sharing on creates a random ID that links your events together. It is no
 
 - **Turn it off:** switch off the toggle. This deletes anything waiting to be sent and your install ID.
 - **See exactly what is sent:** press **See what's sent** on the Feedback & Privacy tab.
-- **Delete what was already sent:** copy your install ID from that tab and ask the maintainer to delete its rows.
+- **Delete what was already sent:** copy your install ID from that tab and ask the maintainer to delete its rows. For feedback, say roughly when you sent it.
 
 If this policy changes what is collected, the consent screen appears again.

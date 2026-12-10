@@ -1,0 +1,37 @@
+# Privacy
+
+WinGovernor shares nothing by default. On first use, a screen asks two separate questions. You can change either answer any time under **Feedback & Privacy** (Ctrl+4).
+
+## What is shared, if you opt in
+
+**"Share health and usage data"**
+
+| Event | Contents |
+|---|---|
+| Hardware profile | CPU model, thread count, RAM size, graphics and Wi-Fi adapter names, PC maker and model, Windows build and edition, display language, app version |
+| Tweak and boost results | Which tweak or boost, apply or revert, success or not, and the type of any error |
+| Crashes | The exception type and the names of the code methods involved. Error messages are not sent, because they can contain file paths |
+| Daily usage | A count of how many times each feature was used that day |
+| Hangs and slowdowns | That an app froze or was slowed down, and for how long. Without the next option, no app is named |
+
+**"Also share app names"** adds the process name (for example `chrome.exe`) to the hang and slowdown events. It never includes a path or window title.
+
+## What is never shared
+
+Your PC name, Windows user name, serial numbers, IP address from the app, file paths, window titles, documents, browsing, or the exact times you use the app.
+
+## Where it goes and how long it stays
+
+Events are sent to a private Google Sheet owned by the maintainer, whom you know. Data older than 90 days is deleted automatically. Sending is by HTTPS.
+
+## Your install ID
+
+Turning sharing on creates a random ID that links your events together. It is not derived from you or your PC. If you send feedback with a name or email, the maintainer can link that to your ID.
+
+## Your choices
+
+- **Turn it off:** switch off the toggle. This deletes anything waiting to be sent and your install ID.
+- **See exactly what is sent:** press **See what's sent** on the Feedback & Privacy tab.
+- **Delete what was already sent:** copy your install ID from that tab and ask the maintainer to delete its rows.
+
+If this policy changes what is collected, the consent screen appears again.

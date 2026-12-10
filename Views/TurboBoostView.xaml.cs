@@ -385,10 +385,10 @@ namespace WinGovernor.Views
         {
             Dispatcher.Invoke(() =>
             {
-                var primaryBrush = GetBrush("AccentPrimary", "#3B82F6");
+                var primaryBrush = GetBrush("AccentFill", "#B5532F");
                 var borderCard = GetBrush("BorderCard", "#1E293B");
                 var bgCard = GetBrush("BgCard", "#131926");
-                var dangerBrush = GetBrush("AccentRed", "#A8261E");
+                var dangerBrush = GetBrush("DangerFill", "#A8261E");
 
                 // Reset badges and borders
                 BadgeGameActive.Visibility = Visibility.Collapsed;

@@ -12,11 +12,11 @@
             <StackPanel Margin="0,0,0,24">
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                     <TextBlock Text="SYSTEM DEBLOAT &amp; LATENCY" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
-                    <TextBlock Text=" • WINDOWS SUB-MS TUNING" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextDisabled}"/>
+                    <TextBlock Text=" • WINDOWS SUB-MS TUNING" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
                 </StackPanel>
                 <TextBlock Text="System Performance Tweaks" FontSize="26" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
                 <TextBlock Text="Apply safe Windows kernel and registry tweaks to eliminate network packet throttling, disable Game DVR input delay, and prioritize foreground tasks." 
-                           FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
+                           TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
             </StackPanel>
 
             <!-- WinGovernor Startup Integration Card -->

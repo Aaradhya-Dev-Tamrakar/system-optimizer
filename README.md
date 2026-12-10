@@ -98,13 +98,16 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
   - CI checks that body text in both palettes reaches WCAG 4.5:1 contrast.
 - **Power plans** are switched separately from boosts: Balanced, High Performance or Ultimate Performance in one click.
 
+### Privacy and feedback
+WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the **Feedback & Privacy** tab (`Ctrl+4`) to change your choices or see the data waiting to be sent.
+
 Settings such as auto-purge, auto-tamer and the watchdog are saved under `HKCU\Software\WinGovernor` and kept across reboots.
 
 ### Keyboard shortcuts
 
 | Key | Action |
 |---|---|
-| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Boost / Tweaks / Hung Log tab |
+| `Ctrl+1` ... `Ctrl+4` | Boost / Tweaks / Hung Log / Feedback & Privacy tab |
 | `F5` or `Ctrl+R` | Refresh |
 | `Ctrl+T` | Toggle the light / dark theme |
 | `Esc` | Dismiss the notification banner |
@@ -168,9 +171,11 @@ system-optimizer/
 │   ├── StartupManagerService.cs  # Logon scheduled task (self-healing)
 │   ├── HungProcessWatchdogService.cs # IsHungAppWindow polling and events
 │   ├── PowerPlanService.cs       # Power plan list and switch
+│   ├── TelemetryService.cs       # Opt-in, consent-gated event queue and sender
 │   ├── UpdateService.cs          # GitHub Releases check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
-├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView
+├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView
+├── telemetry/                    # Google Apps Script receiver and its setup guide
 ├── Run.bat / Publish-Release.bat # Build-and-launch / release publisher
 ├── Run-Optimization.bat          # Admin launcher for optimize-services.ps1
 ├── optimize-services.ps1         # Headless service debloat

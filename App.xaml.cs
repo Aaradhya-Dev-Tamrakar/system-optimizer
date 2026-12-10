@@ -36,8 +36,15 @@ namespace WinGovernor
             DispatcherUnhandledException += (s, args) =>
             {
                 Debug.WriteLine($"[Unhandled UI Exception] {args.Exception}");
+                Services.TelemetryService.Current.TrackCrash(args.Exception, "ui");
                 args.Handled = true;
             };
+            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+            {
+                if (args.ExceptionObject is Exception ex) Services.TelemetryService.Current.TrackCrash(ex, "background");
+            };
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
+                Services.TelemetryService.Current.TrackCrash(args.Exception, "task");
 
             // Auto-rebuild is only enabled if explicitly requested via --enable-source-rebuild or in DEBUG builds
             // This prevents arbitrary code execution vulnerabilities when running elevated in production.
@@ -61,6 +68,7 @@ namespace WinGovernor
             MainWindow = window;
             if (e.Args.Contains("--autostart", StringComparer.OrdinalIgnoreCase)) window.StartInTray();
             else window.Show();
+            Services.TelemetryService.Current.Start();
 
             // A later launch of this same build signals this event instead of starting a second copy.
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);

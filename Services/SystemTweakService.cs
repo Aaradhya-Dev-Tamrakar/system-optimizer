@@ -10,7 +10,7 @@ using WinGovernor.Native;
 namespace WinGovernor.Services
 {
     /// <summary>Error is null on success.</summary>
-    public sealed record TweakResult(string? Error)
+    public sealed record TweakResult(string? Error, string? ErrorType = null)
     {
         public bool Ok => Error == null;
     }
@@ -286,7 +286,7 @@ namespace WinGovernor.Services
 
         private static TweakResult Run(string tweakId, Action action)
         {
-            if (!NativeMethods.IsAdministrator()) return new TweakResult("Administrator rights required.");
+            if (!NativeMethods.IsAdministrator()) return new TweakResult("Administrator rights required.", "NotAdmin");
             try
             {
                 action();
@@ -295,7 +295,7 @@ namespace WinGovernor.Services
             catch (Exception ex)
             {
                 Debug.WriteLine($"[SystemTweakService] {tweakId}: {ex}");
-                return new TweakResult(ex.Message);
+                return new TweakResult(ex.Message, ex.GetType().Name);
             }
         }
 

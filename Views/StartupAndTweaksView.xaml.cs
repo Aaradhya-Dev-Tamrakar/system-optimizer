@@ -69,6 +69,7 @@ namespace WinGovernor.Views
                 }
 
                 var result = e.NewValue ? _systemTweaks.ApplyTweak(tweakId) : _systemTweaks.RevertTweak(tweakId);
+                ReportTweak(tweakId, e.NewValue ? "apply" : "revert", result);
                 if (result.Ok)
                 {
                     OnStatusNotification?.Invoke(e.NewValue ? $"Applied: {item?.Title}" : $"Reverted: {item?.Title}");
@@ -79,6 +80,13 @@ namespace WinGovernor.Views
                     ResetToggle(ts, !e.NewValue);
                 }
             }
+        }
+
+        /// <summary>The tweak id, action and success only. The error text can hold paths, so just its type is sent.</summary>
+        private static void ReportTweak(string id, string action, TweakResult result)
+        {
+            TelemetryService.Current.Count($"tweak.{action}");
+            TelemetryService.Current.Track("tweak", new() { ["id"] = id, ["action"] = action, ["ok"] = result.Ok, ["error"] = result.ErrorType });
         }
 
         /// <summary>Puts the switch back without treating that as another click.</summary>
@@ -105,6 +113,7 @@ namespace WinGovernor.Views
                     if (!tweak.IsApplied)
                     {
                         var result = _systemTweaks.ApplyTweak(tweak.Id);
+                        ReportTweak(tweak.Id, "apply", result);
                         if (result.Ok)
                         {
                             tweak.IsApplied = true;
@@ -150,6 +159,7 @@ namespace WinGovernor.Views
                         continue;
                     }
                     var result = _systemTweaks.RevertTweak(tweak.Id);
+                    ReportTweak(tweak.Id, "revert", result);
                     if (result.Ok) reverted++;
                     else failed.Add($"{tweak.Title}: {result.Error}");
                 }

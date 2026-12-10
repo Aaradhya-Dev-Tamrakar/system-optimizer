@@ -124,10 +124,12 @@
                                 <TextBlock Text="Hung Log" VerticalAlignment="Center"/>
                                 <Border x:Name="BadgeHungCount" CornerRadius="8" Background="{DynamicResource AccentRed}" Padding="5,1" 
                                         HorizontalAlignment="Right" Margin="0,0,4,0" Visibility="Collapsed">
-                                    <TextBlock x:Name="TxtHungBadge" Text="0" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock x:Name="TxtHungBadge" Text="0" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource BgDark}"/>
                                 </Border>
                             </Grid>
                         </RadioButton>
+                        <RadioButton x:Name="NavFeedback" Content="Feedback &amp; Privacy" Style="{StaticResource NavRadioButton}"
+                                     Click="Nav_Click" Tag="Feedback"/>
                     </StackPanel>
 
                     <!-- Bottom Pinned Telemetry & Tray Card -->
@@ -153,8 +155,29 @@
 
         <!-- Hotkey Legend Footer -->
         <Border Grid.Row="2" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,1,0,0" Padding="16,0">
-            <TextBlock Text="F5 Refresh  ·  Ctrl+1..3 Tabs  ·  Ctrl+T Theme  ·  Esc Dismiss" FontSize="11"
+            <TextBlock Text="F5 Refresh  ·  Ctrl+1..4 Tabs  ·  Ctrl+T Theme  ·  Esc Dismiss" FontSize="11"
                        Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
         </Border>
+
+        <!-- First-run consent: shown the first time the window is visible, never during a silent start at logon -->
+        <Grid x:Name="ConsentOverlay" Grid.RowSpan="3" Visibility="Collapsed" Background="#CC000000">
+            <Border Style="{StaticResource CardPanel}" Background="{DynamicResource BgCard}" Width="520" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="Help improve WinGovernor?" FontSize="20" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,8"/>
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,14"
+                               Text="You are testing a work in progress. Sharing lets the maintainer see crashes and whether tweaks worked on your kind of PC. Both choices are off until you tick them, and you can change them any time under Feedback &amp; Privacy."/>
+                    <CheckBox x:Name="ChkConsentHealth" Foreground="{DynamicResource TextPrimary}" FontSize="12.5" Margin="0,0,0,2"
+                              Content="Share health and usage data" Checked="ChkConsentHealth_Changed" Unchecked="ChkConsentHealth_Changed"/>
+                    <TextBlock Text="Crashes, tweak and boost results, hardware model, feature counts. No PC name, user name or file paths." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="22,0,0,10"/>
+                    <CheckBox x:Name="ChkConsentNames" Foreground="{DynamicResource TextPrimary}" FontSize="12.5" Margin="0,0,0,2" IsEnabled="False"
+                              Content="Also share app names"/>
+                    <TextBlock Text="Names of apps that freeze or get slowed down. This can show which programs you use." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="22,0,0,14"/>
+                    <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,14">
+                        <Hyperlink Click="LnkPolicy_Click" Foreground="{DynamicResource AccentPrimary}">Read the privacy policy</Hyperlink>
+                    </TextBlock>
+                    <Button Content="Save my choice" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Padding="16,7" FontSize="12" Click="BtnConsentSave_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,6 +26,7 @@ namespace WinGovernor
         private readonly TurboBoostView _boostView;
         private readonly StartupAndTweaksView _startupAndTweaksView;
         private readonly HungLogView _hungLogView;
+        private readonly FeedbackView _feedbackView;
 
         private readonly DispatcherTimer _headerTimer;
         private readonly DispatcherTimer _toastTimer;
@@ -47,6 +50,9 @@ namespace WinGovernor
             _boostView = new TurboBoostView(_ramOptimizer, _turboBoost, _cpuOptimizer);
             _startupAndTweaksView = new StartupAndTweaksView(_startupManager, _systemTweaks);
             _hungLogView = new HungLogView(_hungWatchdog);
+            _feedbackView = new FeedbackView();
+            _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
+            IsVisibleChanged += (s, e) => AskConsentIfNeeded();
 
             // Connect notifications
             _boostView.OnStatusNotification += (msg) => ShowNotification(msg);
@@ -58,6 +64,8 @@ namespace WinGovernor
             {
                 Dispatcher.Invoke(() =>
                 {
+                    TelemetryService.Current.Count("hang");
+                    TelemetryService.Current.Track("hang", appName: record.ProcessName);
                     ShowNotification($"Hung detected: {record.ProcessName} (PID {record.PID})", "▲");
                     UpdateHungBadge();
                 });
@@ -66,6 +74,7 @@ namespace WinGovernor
             {
                 Dispatcher.Invoke(() =>
                 {
+                    TelemetryService.Current.Track("hang_end", new() { ["seconds"] = Math.Round(record.HangDurationSeconds) }, record.ProcessName);
                     ShowNotification($"Recovered: {record.ProcessName} after {record.DisplayDuration}");
                     UpdateHungBadge();
                 });
@@ -75,6 +84,12 @@ namespace WinGovernor
             {
                 Dispatcher.Invoke(() =>
                 {
+                    var telemetry = TelemetryService.Current;
+                    telemetry.Count("autotame");
+                    var data = new Dictionary<string, object?> { ["count"] = res.TamedCount };
+                    if (telemetry.ShareAppNames)
+                        data["apps"] = res.TamedProcesses.Select(p => TelemetryService.SanitizeName(p.Split(" (")[0])).ToList();
+                    telemetry.Track("throttled", data);
                     ShowNotification($"Auto-tame: {res.TamedCount} background processes set to EcoQoS.");
                 });
             };
@@ -257,6 +272,32 @@ namespace WinGovernor
             _ = CheckForUpdatesAsync(interactive: false);
         }
 
+        /// <summary>Shown only when the window is actually visible, so a silent start at logon never asks.</summary>
+        private void AskConsentIfNeeded()
+        {
+            if (!IsVisible || TelemetryService.Current.HasAnswered) return;
+            ConsentOverlay.Visibility = Visibility.Visible;
+        }
+
+        private void ChkConsentHealth_Changed(object sender, RoutedEventArgs e)
+        {
+            bool on = ChkConsentHealth.IsChecked == true;
+            ChkConsentNames.IsEnabled = on;
+            if (!on) ChkConsentNames.IsChecked = false;
+        }
+
+        private void BtnConsentSave_Click(object sender, RoutedEventArgs e)
+        {
+            bool health = ChkConsentHealth.IsChecked == true;
+            TelemetryService.Current.SetConsent(health, health && ChkConsentNames.IsChecked == true);
+            ConsentOverlay.Visibility = Visibility.Collapsed;
+            _feedbackView.Load();
+            ShowNotification(health ? "Thanks. Sharing is on." : "Nothing will be shared.");
+        }
+
+        private void LnkPolicy_Click(object sender, RoutedEventArgs e) =>
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(FeedbackView.PolicyUrl) { UseShellExecute = true });
+
         private void ChkStartWithWindows_Changed(object sender, RoutedEventArgs e)
         {
             if (_isSyncingStartupCheck) return;
@@ -317,6 +358,10 @@ namespace WinGovernor
                     case "Tweaks":
                         MainContent.Content = _startupAndTweaksView;
                         break;
+                    case "Feedback":
+                        _feedbackView.Load();
+                        MainContent.Content = _feedbackView;
+                        break;
                     case "HungLog":
                         MainContent.Content = _hungLogView;
                         _hungLogView.ResumeMonitoring();
@@ -327,6 +372,7 @@ namespace WinGovernor
 
         private async void BtnQuickClean_Click(object sender, RoutedEventArgs e)
         {
+            TelemetryService.Current.Count("quickclean");
             BtnQuickClean.IsEnabled = false;
             string originalContent = BtnQuickClean.Content?.ToString() ?? "Quick Clean";
             BtnQuickClean.Content = "Cleaning…";
@@ -399,6 +445,7 @@ namespace WinGovernor
                 (true, Key.D1 or Key.NumPad1) => NavBoost,
                 (true, Key.D2 or Key.NumPad2) => NavTweaks,
                 (true, Key.D3 or Key.NumPad3) => NavHungLog,
+                (true, Key.D4 or Key.NumPad4) => NavFeedback,
                 _ => null
             };
 

@@ -149,6 +149,8 @@ namespace WinGovernor.Services
                 OnProfileChanged?.Invoke(profile);
                 OnLogMessage?.Invoke($"Activating {profile}...");
 
+                try
+                {
                 await Task.Run(() =>
                 {
                     // 1. Suspend non-critical background services
@@ -268,6 +270,15 @@ namespace WinGovernor.Services
                     }
                 });
 
+                }
+                catch (Exception ex)
+                {
+                    TelemetryService.Current.Track("boost", new() { ["profile"] = profile.ToString(), ["ok"] = false, ["error"] = ex.GetType().Name });
+                    throw;
+                }
+
+                TelemetryService.Current.Count($"boost.{profile}");
+                TelemetryService.Current.Track("boost", new() { ["profile"] = profile.ToString(), ["ok"] = true });
                 return true;
             }
             finally

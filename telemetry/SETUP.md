@@ -1,0 +1,23 @@
+# Setting up the telemetry receiver
+
+WinGovernor sends nothing until you finish this and put the URL in the app, and it sends nothing from testers who have not opted in. The Sheet and script belong to **your own Google account**, so only you can read the data.
+
+1. Sign in to your personal Gmail and create a new Google Sheet. Name it `WinGovernor telemetry`.
+2. Open **Extensions > Apps Script**. Delete the sample code and paste in all of [`Code.gs`](Code.gs). Save.
+3. Choose the function `installRetentionTrigger` and press **Run** once. Accept the permission prompt. This deletes data older than 90 days every night.
+4. Press **Deploy > New deployment > Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Press **Deploy** and accept the prompts.
+5. Copy the **Web app URL** (it ends in `/exec`) and give it to the maintainer, who sets `TelemetryService.Endpoint` and ships a release. Treat the URL as public: it can only add rows, never read them.
+
+If **Anyone** is missing from step 4, your account is a school or work account that blocks it. Use a personal Gmail instead.
+
+## Checking it works
+
+Run `curl.exe -sL -X POST -d "{}" "<your URL>"` in PowerShell. The reply should be `rejected`, which shows the script is live and refuses bad input.
+
+## Limits
+
+Google allows 30 simultaneous runs per account, far above what testers need. The script stops storing after 5,000 rows a day.
+
+## After changing Code.gs
+
+Choose **Deploy > Manage deployments**, edit the deployment and select **New version**. Saving alone does not update the live URL.

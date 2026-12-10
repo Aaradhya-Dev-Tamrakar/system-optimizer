@@ -120,8 +120,38 @@ namespace WinGovernor.Services
                 {
                     SetGovernorStartup(true);
                 }
+                else if (taskExe != null)
+                {
+                    RemoveTaskLimits("WinGovernor_Autostart"); // tasks created before this fix still have them
+                }
             }
             catch { }
+        }
+
+        /// <summary>
+        /// schtasks /create applies defaults that skip the task on battery, stop it when unplugged and kill it after
+        /// 72 hours, and has no flags to turn them off, so clear them through the Task Scheduler COM API.
+        /// </summary>
+        private static void RemoveTaskLimits(string taskName)
+        {
+            try
+            {
+                dynamic scheduler = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
+                scheduler.Connect();
+                dynamic folder = scheduler.GetFolder("\\");
+                dynamic definition = folder.GetTask(taskName).Definition;
+                dynamic settings = definition.Settings;
+                if (!settings.DisallowStartIfOnBatteries && !settings.StopIfGoingOnBatteries && settings.ExecutionTimeLimit == "PT0S") return;
+
+                settings.DisallowStartIfOnBatteries = false;
+                settings.StopIfGoingOnBatteries = false;
+                settings.ExecutionTimeLimit = "PT0S"; // no limit
+                folder.RegisterTaskDefinition(taskName, definition, 4 /* TASK_UPDATE */, null, null, 3 /* TASK_LOGON_INTERACTIVE_TOKEN */);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Startup] Could not remove task limits: {ex.Message}");
+            }
         }
 
         public bool SetGovernorStartup(bool enable)
@@ -182,6 +212,7 @@ namespace WinGovernor.Services
                     // If task scheduler succeeded, remove registry entry so it doesn't double-start
                     if (taskCreated)
                     {
+                        RemoveTaskLimits(taskName);
                         try
                         {
                             using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);

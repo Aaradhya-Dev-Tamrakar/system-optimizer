@@ -61,7 +61,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Auto-tamer**, on by default, puts hogs in EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) at Idle priority.
 
 ### 4. Startup and registry tweaks
-- **Auto-start.** A scheduled task starts WinGovernor at logon with highest privileges. It starts hidden in the tray; the window is never shown at boot.
+- **Auto-start.** A scheduled task starts WinGovernor at logon with highest privileges. It starts hidden in the tray; the window is never shown at boot. It runs on battery too. Scheduled tasks do not appear in Task Manager's Startup apps list; look for `WinGovernor_Autostart` in Task Scheduler.
 - **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy.
 - **Tweaks.** Each one has its own switch:
 

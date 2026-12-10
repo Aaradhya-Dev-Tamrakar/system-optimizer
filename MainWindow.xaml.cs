@@ -36,6 +36,14 @@ namespace WinGovernor
         public MainWindow()
         {
             InitializeComponent();
+
+            // Small or highly scaled screens have less room than the default size, which would push the title bar off screen.
+            var area = SystemParameters.WorkArea;
+            MinWidth = Math.Min(MinWidth, area.Width);
+            MinHeight = Math.Min(MinHeight, area.Height);
+            Width = Math.Min(Width, area.Width);
+            Height = Math.Min(Height, area.Height);
+
             TxtVersion.Text = $"v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
 
             // Initialize Services

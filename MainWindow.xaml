@@ -173,7 +173,7 @@
                               Content="Also share app names"/>
                     <TextBlock Text="Names of apps that freeze or get slowed down. This can show which programs you use." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="22,0,0,14"/>
                     <TextBlock FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,14">
-                        <Hyperlink Click="LnkPolicy_Click">Read the privacy policy</Hyperlink>
+                        <Hyperlink Click="LnkPolicy_Click" Foreground="{DynamicResource AccentPrimary}">Read the privacy policy</Hyperlink>
                     </TextBlock>
                     <Button Content="Save my choice" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Padding="16,7" FontSize="12" Click="BtnConsentSave_Click"/>
                 </StackPanel>

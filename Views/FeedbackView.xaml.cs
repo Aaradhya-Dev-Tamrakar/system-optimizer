@@ -59,7 +59,7 @@ namespace WinGovernor.Views
             {
                 FeedbackResult.Sent => "Sent. Thank you!",
                 FeedbackResult.Full => "Today's feedback limit has been reached, so this was not sent. Please try again tomorrow.",
-                _ => "Could not send. Your text is still here: check your connection and try again."
+                _ => "Could not send. Your text is still here. Check your connection, or try again later."
             };
             if (result == FeedbackResult.Sent)
             {

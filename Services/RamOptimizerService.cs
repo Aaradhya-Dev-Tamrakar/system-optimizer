@@ -11,6 +11,18 @@ namespace WinGovernor.Services
 {
     public class RamOptimizerService : IDisposable
     {
+        private const double DefaultInUseThreshold = 85.0;
+        private const double DefaultStandbyThreshold = 20.0;
+        private const double DefaultLowFreeThreshold = 5.0;
+        private const double DefaultMinimumStandbyThreshold = 5.0;
+
+        internal enum AutoCleanAction
+        {
+            None,
+            StandbyOnly,
+            Full
+        }
+
         private Timer? _watchdogTimer;
         private bool _disposed;
         private bool? _autoCleanEnabled;
@@ -45,25 +57,43 @@ namespace WinGovernor.Services
             }
         }
         // All triggers are shares of total RAM so they behave the same on 8 GB and 32 GB machines.
-        public double AutoCleanThresholdPercent { get; set; } = 85.0;    // in-use RAM
-        public double AutoCleanStandbyPercent { get; set; } = 20.0;      // standby cache (~3.2 GB on 16 GB)
-        public double AutoCleanLowFreePercent { get; set; } = 5.0;       // free RAM nearly gone...
-        public double AutoCleanMinStandbyPercent { get; set; } = 5.0;    // ...and enough cache to be worth purging
+        public double AutoCleanThresholdPercent { get; set; } = DefaultInUseThreshold;
+        public double AutoCleanStandbyPercent { get; set; } = DefaultStandbyThreshold;
+        public double AutoCleanLowFreePercent { get; set; } = DefaultLowFreeThreshold;
+        public double AutoCleanMinStandbyPercent { get; set; } = DefaultMinimumStandbyThreshold;
 
-        /// <summary>
-        /// Standby counts as available, so in-use can stay under its threshold while free RAM hits zero;
-        /// the low-free trigger covers that, gated on standby so a RAM-full machine doesn't purge every tick for nothing.
-        /// </summary>
-        public bool ShouldAutoClean(MemoryMetrics m) =>
-            m.InUsePercent >= AutoCleanThresholdPercent ||
-            m.StandbyPercent >= AutoCleanStandbyPercent ||
-            (m.FreePercent < AutoCleanLowFreePercent && m.StandbyPercent >= AutoCleanMinStandbyPercent);
+        public bool ShouldAutoClean(MemoryMetrics m) => GetConfiguredAutoCleanAction(m) != AutoCleanAction.None;
+
+        private AutoCleanAction GetConfiguredAutoCleanAction(MemoryMetrics metrics) =>
+            GetAutoCleanAction(metrics, AutoCleanThresholdPercent, AutoCleanStandbyPercent,
+                AutoCleanLowFreePercent, AutoCleanMinStandbyPercent);
+
+        internal static AutoCleanAction GetAutoCleanAction(MemoryMetrics metrics,
+            double inUseThreshold = DefaultInUseThreshold,
+            double standbyThreshold = DefaultStandbyThreshold,
+            double lowFreeThreshold = DefaultLowFreeThreshold,
+            double minimumStandbyThreshold = DefaultMinimumStandbyThreshold)
+        {
+            if (metrics.TotalPhysicalBytes == 0)
+                return AutoCleanAction.None;
+
+            if (metrics.InUsePercent >= inUseThreshold)
+                return AutoCleanAction.Full;
+
+            // Standby counts as available, so free RAM can run low before in-use RAM reaches its threshold.
+            if (metrics.StandbyPercent is double standby &&
+                (standby >= standbyThreshold ||
+                    (metrics.FreePercent is double free && free < lowFreeThreshold && standby >= minimumStandbyThreshold)))
+                return AutoCleanAction.StandbyOnly;
+
+            return AutoCleanAction.None;
+        }
 
         public string DescribeAutoCleanTriggers(double totalGB) =>
-            $"When enabled, WinGovernor purges the standby cache whenever In-Use RAM exceeds {AutoCleanThresholdPercent:F0}%, " +
-            $"Standby cache exceeds {AutoCleanStandbyPercent:F0}% of RAM ({totalGB * AutoCleanStandbyPercent / 100:F1} GB), " +
-            $"or Free RAM drops below {AutoCleanLowFreePercent:F0}% ({totalGB * AutoCleanLowFreePercent / 100:F1} GB) while cache can still be freed, " +
-            "preventing hitching and stutter in demanding workloads.";
+            $"At {AutoCleanThresholdPercent:F0}% in-use RAM, WinGovernor trims working sets and purges the standby cache. " +
+            $"Otherwise, it purges only the standby cache when standby reaches {AutoCleanStandbyPercent:F0}% of RAM " +
+            $"({totalGB * AutoCleanStandbyPercent / 100:F1} GB), or when free RAM falls below {AutoCleanLowFreePercent:F0}% " +
+            $"and standby holds at least {AutoCleanMinStandbyPercent:F0}%.";
 
         public event Action<long>? OnAutoCleanPerformed;
 
@@ -87,16 +117,16 @@ namespace WinGovernor.Services
             try
             {
                 var metrics = GetMemoryMetrics();
-                bool needClean = ShouldAutoClean(metrics);
-
-                if (needClean)
+                long changedBytes = GetConfiguredAutoCleanAction(metrics) switch
                 {
-                    long freed = DeepCleanRam();
-                    if (freed > 0)
-                    {
-                        OnAutoCleanPerformed?.Invoke(freed);
-                    }
-                }
+                    AutoCleanAction.Full => DeepCleanRam(),
+                    AutoCleanAction.StandbyOnly => PurgeStandbyList()
+                        ? GetStandbyReduction(metrics.StandbyBytes, StandbyMemoryCounters.ReadBytes())
+                        : 0,
+                    _ => 0
+                };
+                if (changedBytes > 0)
+                    OnAutoCleanPerformed?.Invoke(changedBytes);
             }
             catch
             {
@@ -118,7 +148,7 @@ namespace WinGovernor.Services
 
         public MemoryMetrics GetMemoryMetrics()
         {
-            var metrics = new MemoryMetrics();
+            var metrics = new MemoryMetrics { StandbyBytes = StandbyMemoryCounters.ReadBytes() };
 
             var memStatus = new NativeMethods.MEMORYSTATUSEX();
             memStatus.dwLength = (uint)Marshal.SizeOf(typeof(NativeMethods.MEMORYSTATUSEX));
@@ -135,9 +165,6 @@ namespace WinGovernor.Services
             if (NativeMethods.GetPerformanceInfo(out perfInfo, perfInfo.cb))
             {
                 ulong pageSize = (ulong)perfInfo.PageSize;
-                ulong systemCache = (ulong)perfInfo.SystemCache * pageSize;
-
-                metrics.StandbyBytes = systemCache;
                 metrics.CommitTotalBytes = (ulong)perfInfo.CommitTotal * pageSize;
                 metrics.CommitLimitBytes = (ulong)perfInfo.CommitLimit * pageSize;
                 metrics.PagedPoolBytes = (ulong)perfInfo.KernelPaged * pageSize;
@@ -215,9 +242,8 @@ namespace WinGovernor.Services
                     {
                         try
                         {
-                            NativeMethods.EmptyWorkingSet(hProc);
-                            NativeMethods.SetProcessWorkingSetSize(hProc, (IntPtr)(-1), (IntPtr)(-1));
-                            Interlocked.Increment(ref trimmedCount);
+                            if (NativeMethods.EmptyWorkingSet(hProc) != 0)
+                                Interlocked.Increment(ref trimmedCount);
                         }
                         finally
                         {
@@ -265,13 +291,13 @@ namespace WinGovernor.Services
                 return (long)(afterAvail - beforeAvail);
             }
 
-            if (before.StandbyBytes > after.StandbyBytes)
-            {
-                return (long)(before.StandbyBytes - after.StandbyBytes);
-            }
-
-            return 0;
+            return GetStandbyReduction(before.StandbyBytes, after.StandbyBytes);
         }
+
+        private static long GetStandbyReduction(ulong? before, ulong? after) =>
+            before is ulong beforeBytes && after is ulong afterBytes && beforeBytes > afterBytes
+                ? (long)(beforeBytes - afterBytes)
+                : 0;
 
         public void Dispose()
         {

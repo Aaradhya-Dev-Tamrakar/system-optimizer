@@ -455,7 +455,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock x:Name="TxtAutoCleanInfo" Text="When enabled, WinGovernor purges the standby cache when RAM runs low." 
+                    <TextBlock x:Name="TxtAutoCleanInfo"
                                FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,16" TextWrapping="Wrap"/>
 
                     <!-- Activity Log -->

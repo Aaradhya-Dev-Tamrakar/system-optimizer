@@ -101,11 +101,44 @@
         if ($task.TaskName -in $enabledTaskNames) { Enable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null }
     }
 
+    $shell = New-Object -ComObject WScript.Shell
     $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'WinGovernor.lnk'
-    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    $shortcut = $shell.CreateShortcut($lnk)
     $shortcut.TargetPath = $exe
     $shortcut.WorkingDirectory = $dir
     $shortcut.Save()
+
+    # Older installers put a copy in the user's own folder. Two copies close each other and fight over the
+    # startup task, so remove that one. Only WinGovernor's own files go; settings and logs live elsewhere.
+    $oldDir = Join-Path $env:LOCALAPPDATA 'Programs\WinGovernor'
+    $oldExe = Join-Path $oldDir 'WinGovernor.exe'
+    $shortcutFolders = [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'),
+        (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar')
+    try {
+        foreach ($file in Get-ChildItem -LiteralPath $shortcutFolders -Filter *.lnk -Recurse -Force -ErrorAction SilentlyContinue) {
+            $shortcut = $shell.CreateShortcut($file.FullName)
+            if ($shortcut.TargetPath -eq $oldExe) {
+                $shortcut.TargetPath = $exe
+                $shortcut.WorkingDirectory = $dir
+                $shortcut.Save()
+            }
+        }
+
+        $item = Get-Item -LiteralPath $oldDir -Force -ErrorAction SilentlyContinue
+        # A redirect could lead back to the new copy.
+        if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) {
+            $running = @(Get-Process WinGovernor -ErrorAction SilentlyContinue | Where-Object Path -eq $oldExe)
+            if ($running) { $running | Stop-Process -Force; $running | Wait-Process -Timeout 10 }
+            foreach ($path in $oldExe, "$oldExe.new", "$oldExe.bak") {
+                if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+            }
+            if (-not (Get-ChildItem -LiteralPath $oldDir -Force)) { Remove-Item -LiteralPath $oldDir }
+            Write-Host "Removed the older copy in $oldDir."
+        }
+    }
+    catch {
+        Write-Warning "WinGovernor is installed, but the older copy in $oldDir could not be fully removed: $_"
+    }
 
     Write-Host 'Installed. Launching WinGovernor from its Start Menu shortcut.'
     # --replace: a copy already running from this path would otherwise stay open on the old version.

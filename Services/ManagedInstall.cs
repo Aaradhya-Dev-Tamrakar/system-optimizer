@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -23,6 +24,37 @@ namespace WinGovernor.Services
 
         public static bool IsManagedExecutable(string? path) =>
             !string.IsNullOrEmpty(ProgramFiles) && string.Equals(path, ExecutablePath, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// If this is a spare copy of the installed app, open the installed one and tell the caller to exit.
+        /// Two copies would close each other and compete for the startup task.
+        /// </summary>
+        public static bool TryOpenInstead(string[] args)
+        {
+            try
+            {
+                string? self = Environment.ProcessPath;
+                if (self == null || IsManagedExecutable(self) || !IsProtectedExecutable(ExecutablePath)) return false;
+
+                var file = FileVersionInfo.GetVersionInfo(ExecutablePath);
+                var installed = new Version(file.FileMajorPart, file.FileMinorPart, file.FileBuildPart, file.FilePrivatePart);
+                if (!IsSpareCopy(self, UpdateService.CurrentVersion, installed)) return false;
+
+                var start = new ProcessStartInfo { FileName = ExecutablePath, UseShellExecute = true, WorkingDirectory = DirectoryPath };
+                foreach (string arg in args) start.ArgumentList.Add(arg);
+                Process.Start(start);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Install] Could not open the installed copy: {ex.Message}");
+                return false;
+            }
+        }
+
+        // A newer download still runs, so a nightly can be tried. A source build has WinGovernor.dll beside its exe.
+        internal static bool IsSpareCopy(string self, Version version, Version installed) =>
+            !IsManagedExecutable(self) && version <= installed && !File.Exists(Path.ChangeExtension(self, ".dll"));
 
         public static bool IsProtectedExecutable(string? path)
         {

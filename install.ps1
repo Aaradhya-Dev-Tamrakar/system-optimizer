@@ -108,5 +108,6 @@
     $shortcut.Save()
 
     Write-Host 'Installed. Launching WinGovernor from its Start Menu shortcut.'
-    Start-Process -FilePath $exe -WorkingDirectory $dir
+    # --replace: a copy already running from this path would otherwise stay open on the old version.
+    Start-Process -FilePath $exe -ArgumentList '--replace' -WorkingDirectory $dir
 }

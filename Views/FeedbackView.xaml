@@ -79,6 +79,17 @@
             </Border>
 
             <Border Style="{StaticResource CardPanel}" Margin="0,0,0,16" Padding="16,14">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock x:Name="TxtChannel" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock x:Name="TxtChannelInfo" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button x:Name="BtnChannel" Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="12,5" FontSize="11" VerticalAlignment="Center" Click="BtnChannel_Click"/>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource CardPanel}" Margin="0,0,0,16" Padding="16,14">
                 <StackPanel>
                     <TextBlock Text="Your install ID" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                     <TextBlock Text="A random number, not linked to you unless you add your name to feedback while sharing is on. To have your data deleted, send it to the maintainer." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,8"/>

@@ -16,6 +16,10 @@ WinGovernor sends nothing automatically by default. On first use, a screen asks 
 
 **"Also share app names"** adds the process name (for example `chrome.exe`) to the hang and slowdown events. It never includes a path or window title.
 
+## The Insider channel
+
+Insiders are offered nightly builds, and sharing health and usage data is required to join. It sends the same events as above, with the nightly's version number. Sharing app names stays a separate choice. Turning sharing off returns you to the Stable channel.
+
 ## When you send feedback
 
 The form on the **Feedback & Privacy** tab sends only when you press **Send**, and works even if sharing is off. It sends your message, its type, the app version, and, if you fill them in, your rating and your name or email. **Include PC details** adds the hardware profile from the table above; untick it to leave that out. If sharing is on, your install ID is included so the message can be matched with your crash reports.

@@ -14,6 +14,8 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 
 ## Download
 
+**Install page:** [aaradhyadt.github.io/WinGovernor](https://aaradhyadt.github.io/WinGovernor/)
+
 **Quick install.** Open 64-bit PowerShell with **Run as administrator** and accept the Windows prompt. The installer downloads the latest release, checks its SHA-256, and installs to the administrator-protected `%ProgramFiles%\WinGovernor` folder.
 
 ```powershell

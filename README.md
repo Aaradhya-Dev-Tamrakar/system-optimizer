@@ -39,6 +39,10 @@ To try new features early, choose **Join Insider** under **Feedback & Privacy** 
 - **If a nightly will not start:** open PowerShell as administrator and run the install command above. It puts the latest Stable version back. Then choose **Return to Stable** in the app, or it will offer the nightly again.
 
 ### Uninstall
+**Versions after 2.6.1:** open **Settings > Apps > Installed apps** (or **Programs and Features** in Control Panel), find WinGovernor and choose **Uninstall**. It offers to put back the Windows settings it changed, and asks whether to delete your preferences, logs and install ID. The entry appears after WinGovernor has been opened once from its Program Files install.
+
+**2.6.1 and older**, or if the entry is missing:
+
 1. On the **System Tweaks** tab (`Ctrl+2`), press **Revert All** to put back the settings WinGovernor saved. It does not change tweaks that have no saved original; switch those off one by one if you want Windows defaults.
 2. Right-click the tray icon and choose **Exit**. This also restarts any services a boost paused.
 3. Open PowerShell with **Run as administrator** and run:

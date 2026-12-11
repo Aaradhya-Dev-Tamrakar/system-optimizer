@@ -54,6 +54,13 @@ namespace WinGovernor
                 return;
             }
 
+            if (e.Args.Contains(Services.Uninstaller.Argument, StringComparer.OrdinalIgnoreCase))
+            {
+                Services.Uninstaller.Run();
+                Environment.Exit(0);
+                return;
+            }
+
             if (Services.ManagedInstall.TryOpenInstead(e.Args) || HandOffToRunningInstance(e.Args))
             {
                 Environment.Exit(0);
@@ -61,6 +68,7 @@ namespace WinGovernor
             }
 
             StopStaleInstancesAndCleanBak();
+            Services.Uninstaller.Register();
             MigrateLegacyData();
             // A crash, or an update that replaced the old copy mid-boost, can leave services paused.
             System.Threading.Tasks.Task.Run(() => Services.TurboBoostService.PausedServices.RestoreAll());
@@ -225,7 +233,7 @@ namespace WinGovernor
         /// <summary>
         /// Terminates any older running instances of WinGovernor or legacy NovaOptimizer and removes .bak build artifacts.
         /// </summary>
-        private static void StopStaleInstancesAndCleanBak()
+        internal static void StopStaleInstancesAndCleanBak()
         {
             int selfPid = Environment.ProcessId;
             foreach (var name in new[] { "NovaOptimizer", "WinGovernor" })

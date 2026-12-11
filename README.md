@@ -215,6 +215,7 @@ system-optimizer/
 │   ├── PowerPlanService.cs       # Power plan list and switch
 │   ├── TelemetryService.cs       # Opt-in, consent-gated event queue and sender
 │   ├── PendingCrash.cs           # Last crash, kept locally until the feedback form offers it
+│   ├── PinTip.cs                 # When to suggest pinning to the taskbar
 │   ├── UpdateService.cs          # Stable and nightly release check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
 ├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView, InsiderJoinView

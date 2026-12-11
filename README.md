@@ -271,7 +271,17 @@ system-optimizer/
 
 ## Code signing policy
 
-Releases are not signed yet. WinGovernor has applied to SignPath Foundation and is waiting for a decision. If it is accepted, Stable releases will be signed under this policy: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Releases are not signed yet. On 2026-12-11, SignPath Foundation declined the application because the project does not yet have enough public adoption; WinGovernor will reapply once it does. Until then, every release ships a `WinGovernor.exe.sha256` checksum that `install.ps1` and the in-app updater verify before installing.
+
+To verify a manual download in PowerShell, compare:
+
+```powershell
+(Get-FileHash .\WinGovernor.exe -Algorithm SHA256).Hash
+```
+
+against the `WinGovernor.exe.sha256` asset on the release page.
+
+If WinGovernor is accepted later, Stable releases will be signed under this policy: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 - **Committer, reviewer and approver:** [AaradhyaDT](https://github.com/AaradhyaDT), who maintains WinGovernor alone, reviews every change proposed by anyone else, and approves each signing request by hand.
 - **What is signed:** only Stable `WinGovernor.exe` files that GitHub Actions builds from a version tag in this repository. Nightly builds are not signed.

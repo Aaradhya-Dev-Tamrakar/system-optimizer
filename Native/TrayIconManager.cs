@@ -25,6 +25,7 @@ namespace WinGovernor.Native
         private const uint NIF_TIP = 0x00000004;
         private const uint NIF_INFO = 0x00000010;
         private const uint NIIF_USER = 0x00000004; // the app's own icon
+        private const uint NIIF_LARGE_ICON = 0x00000020;
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         private struct NOTIFYICONDATA
@@ -45,6 +46,8 @@ namespace WinGovernor.Native
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
             public string szInfoTitle;
             public uint dwInfoFlags;
+            public Guid guidItem;
+            public IntPtr hBalloonIcon;
         }
 
         [DllImport("shell32.dll", CharSet = CharSet.Auto)]
@@ -69,11 +72,11 @@ namespace WinGovernor.Native
         private static extern IntPtr Win32LoadIcon(IntPtr hInstance, IntPtr lpIconName);
 
         private const int SM_CXSMICON = 49;
-        private const int SM_CYSMICON = 50;
 
         private readonly Window _window;
         private IntPtr _hWnd;
         private IntPtr _hIcon;
+        private IntPtr _notifyIcon;
         private bool _isAdded;
         private ContextMenu _contextMenu;
         private HwndSource? _hwndSource;
@@ -109,25 +112,23 @@ namespace WinGovernor.Native
             _hwndSource = HwndSource.FromHwnd(_hWnd);
             _hwndSource?.AddHook(WndProc);
 
-            LoadIcon();
+            _hIcon = LoadIcon(GetSystemMetrics(SM_CXSMICON));
             AddTrayIcon();
         }
 
-        private void LoadIcon()
+        private static IntPtr LoadIcon(int size)
         {
             try
             {
-                int cx = GetSystemMetrics(SM_CXSMICON);
-                int cy = GetSystemMetrics(SM_CYSMICON);
-                if (cx <= 0) cx = 16;
-                if (cy <= 0) cy = 16;
+                if (size <= 0) size = 16;
+                IntPtr icon = IntPtr.Zero;
 
                 // 1. Primary: Assets folder in BaseDirectory
                 string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "icon.ico");
                 if (File.Exists(iconPath))
                 {
-                    _hIcon = LoadImage(IntPtr.Zero, iconPath, 1 /*IMAGE_ICON*/, cx, cy, 0x00000010 /*LR_LOADFROMFILE*/);
-                    if (_hIcon != IntPtr.Zero) return;
+                    icon = LoadImage(IntPtr.Zero, iconPath, 1 /*IMAGE_ICON*/, size, size, 0x00000010 /*LR_LOADFROMFILE*/);
+                    if (icon != IntPtr.Zero) return icon;
                 }
 
                 // 2. Fallback: Search parent directories (useful during dev / test runs)
@@ -137,8 +138,8 @@ namespace WinGovernor.Native
                     string candidate = Path.Combine(dir, "Assets", "icon.ico");
                     if (File.Exists(candidate))
                     {
-                        _hIcon = LoadImage(IntPtr.Zero, candidate, 1, cx, cy, 0x00000010);
-                        if (_hIcon != IntPtr.Zero) return;
+                        icon = LoadImage(IntPtr.Zero, candidate, 1, size, size, 0x00000010);
+                        if (icon != IntPtr.Zero) return icon;
                     }
                     dir = Directory.GetParent(dir)?.FullName;
                 }
@@ -158,7 +159,7 @@ namespace WinGovernor.Native
                                 src.CopyTo(dst);
                             }
 
-                            _hIcon = LoadImage(IntPtr.Zero, tempFile, 1, cx, cy, 0x00000010 /*LR_LOADFROMFILE*/);
+                            icon = LoadImage(IntPtr.Zero, tempFile, 1, size, size, 0x00000010 /*LR_LOADFROMFILE*/);
                         }
                         finally
                         {
@@ -169,7 +170,7 @@ namespace WinGovernor.Native
                             catch { }
                         }
 
-                        if (_hIcon != IntPtr.Zero) return;
+                        if (icon != IntPtr.Zero) return icon;
                     }
                 }
                 catch { }
@@ -179,21 +180,18 @@ namespace WinGovernor.Native
                 if (!string.IsNullOrEmpty(procPath) && File.Exists(procPath))
                 {
                     ExtractIconEx(procPath, 0, out IntPtr hLarge, out IntPtr hSmall, 1);
-                    _hIcon = hSmall != IntPtr.Zero ? hSmall : hLarge;
-                    if (hLarge != IntPtr.Zero && hLarge != _hIcon)
+                    icon = hSmall != IntPtr.Zero ? hSmall : hLarge;
+                    if (hLarge != IntPtr.Zero && hLarge != icon)
                     {
                         DestroyIcon(hLarge);
                     }
-                    if (_hIcon != IntPtr.Zero) return;
+                    if (icon != IntPtr.Zero) return icon;
                 }
 
                 // 5. Ultimate fallback: System application icon
-                if (_hIcon == IntPtr.Zero)
-                {
-                    _hIcon = Win32LoadIcon(IntPtr.Zero, (IntPtr)32512 /* IDI_APPLICATION */);
-                }
+                return Win32LoadIcon(IntPtr.Zero, (IntPtr)32512 /* IDI_APPLICATION */);
             }
-            catch { }
+            catch { return IntPtr.Zero; }
         }
 
         private void AddTrayIcon()
@@ -236,6 +234,7 @@ namespace WinGovernor.Native
         public void Notify(string title, string text)
         {
             if (!_isAdded) return;
+            if (_notifyIcon == IntPtr.Zero) _notifyIcon = LoadIcon(64); // the size Windows draws at 150% scaling; it shrinks 128 and 256 with jagged edges. shortcut: slightly soft above 150%, pick by DPI if that matters
             var data = new NOTIFYICONDATA
             {
                 cbSize = (uint)Marshal.SizeOf(typeof(NOTIFYICONDATA)),
@@ -244,7 +243,8 @@ namespace WinGovernor.Native
                 uFlags = NIF_INFO,
                 szInfoTitle = title,
                 szInfo = text,
-                dwInfoFlags = NIIF_USER
+                dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON,
+                hBalloonIcon = _notifyIcon
             };
             Shell_NotifyIcon(NIM_MODIFY, ref data);
         }
@@ -407,6 +407,12 @@ namespace WinGovernor.Native
             {
                 DestroyIcon(_hIcon);
                 _hIcon = IntPtr.Zero;
+            }
+
+            if (_notifyIcon != IntPtr.Zero)
+            {
+                DestroyIcon(_notifyIcon);
+                _notifyIcon = IntPtr.Zero;
             }
         }
 

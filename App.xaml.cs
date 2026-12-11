@@ -10,10 +10,38 @@ namespace WinGovernor
     public partial class App : Application
     {
         private const string ShowEventName = @"Local\WinGovernor_Show";
+        private const string CrashLogLocation = @"%LOCALAPPDATA%\WinGovernor\crash.log";
+        private static readonly object CrashLogLock = new();
         private EventWaitHandle? _showEvent;
+        private bool _handlingUiCrash;
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            DispatcherUnhandledException += (_, args) =>
+            {
+                args.Handled = true;
+                if (_handlingUiCrash) return;
+                _handlingUiCrash = true;
+
+                bool saved = ReportCrash(args.Exception, "ui");
+                try
+                {
+                    string details = saved ? $"Crash details were saved to {CrashLogLocation}." : "The crash log could not be saved.";
+                    MessageBox.Show($"WinGovernor encountered an unexpected error and will close.\n\n{details}",
+                        "WinGovernor", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                finally
+                {
+                    Shutdown(1);
+                }
+            };
+            AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            {
+                if (args.ExceptionObject is Exception ex) ReportCrash(ex, "background");
+            };
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+                ReportCrash(args.Exception, "task");
+
             // Source-tree discovery and execution are developer tools.
 #if DEBUG
             bool allowSourceRebuild = true;
@@ -38,19 +66,6 @@ namespace WinGovernor
             System.Threading.Tasks.Task.Run(() => Services.TurboBoostService.PausedServices.RestoreAll());
             Services.ThemeService.Initialize();
 
-            DispatcherUnhandledException += (s, args) =>
-            {
-                Debug.WriteLine($"[Unhandled UI Exception] {args.Exception}");
-                Services.TelemetryService.Current.TrackCrash(args.Exception, "ui");
-                args.Handled = true;
-            };
-            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
-            {
-                if (args.ExceptionObject is Exception ex) Services.TelemetryService.Current.TrackCrash(ex, "background");
-            };
-            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
-                Services.TelemetryService.Current.TrackCrash(args.Exception, "task");
-
             if (allowSourceRebuild)
             {
                 CheckAndPerformSourceAutoUpdate(e.Args);
@@ -68,6 +83,40 @@ namespace WinGovernor
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
             ThreadPool.RegisterWaitForSingleObject(_showEvent,
                 (_, _) => Dispatcher.BeginInvoke(() => window.ShowFromTray()), null, Timeout.Infinite, false);
+        }
+
+        private static bool ReportCrash(Exception exception, string source)
+        {
+            bool saved = false;
+            try
+            {
+                Exception cause = exception is AggregateException aggregate
+                    ? aggregate.Flatten().InnerException ?? exception
+                    : exception;
+                // Exception messages and source paths can contain personal data.
+                var frames = new StackTrace(cause, fNeedFileInfo: false).GetFrames()
+                    .Select(frame => frame.GetMethod()).OfType<System.Reflection.MethodBase>()
+                    .Take(8).Select(method => $"{method.DeclaringType?.FullName}.{method.Name}");
+                string line = $"{DateTimeOffset.UtcNow:O} {source} {cause.GetType().FullName} {cause.HResult:X8} {string.Join(" <- ", frames)}";
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinGovernor");
+                string path = Path.Combine(folder, "crash.log");
+                lock (CrashLogLock)
+                {
+                    Directory.CreateDirectory(folder);
+                    if (File.Exists(path) && new FileInfo(path).Length >= 256 * 1024)
+                        File.Move(path, path + ".old", overwrite: true);
+                    File.AppendAllText(path, line + Environment.NewLine);
+                    saved = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Crash log] {ex.GetType().Name}");
+            }
+
+            try { Services.TelemetryService.Current.TrackCrash(exception, source); }
+            catch (Exception ex) { Debug.WriteLine($"[Crash telemetry] {ex.GetType().Name}"); }
+            return saved;
         }
 
         /// <summary>Every way out (tray Exit, closing the window, an update, sign-out) ends here.</summary>

@@ -9,7 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>WinGovernor</AssemblyName>
     <RootNamespace>WinGovernor</RootNamespace>
-    <Version>2.5.0</Version>
+    <Version>2.6.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>

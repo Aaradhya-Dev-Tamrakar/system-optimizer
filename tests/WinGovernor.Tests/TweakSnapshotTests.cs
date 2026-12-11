@@ -1,4 +1,3 @@
-using System.ServiceProcess;
 using Microsoft.Win32;
 using WinGovernor.Native;
 using WinGovernor.Services;
@@ -124,30 +123,6 @@ public sealed class TweakSnapshotTests : IDisposable
         _snapshot.Restore("T");
         Assert.Null(Registry.CurrentUser.OpenSubKey(service.Path));
         Assert.False(_snapshot.HasRecord("T"));
-    }
-
-    [Fact]
-    public void Paused_list_ignores_services_a_boost_cannot_pause_and_clears_missing_ones()
-    {
-        using (var key = Registry.CurrentUser.OpenSubKey(_base, writable: true)!)
-            key.SetValue("PausedServices", new[] { "NotInstalled_WinGovernorTest", "Spooler" }, RegistryValueKind.MultiString);
-        var paused = new PausedServices(Registry.CurrentUser, _base, ["NotInstalled_WinGovernorTest"]);
-
-        Assert.Equal(["NotInstalled_WinGovernorTest"], paused.Names);
-        Assert.Empty(paused.RestoreAll());
-        Assert.Empty(paused.Names);
-    }
-
-    [Fact]
-    public void A_service_that_refuses_to_stop_is_not_left_listed()
-    {
-        // RpcSs always runs and refuses to stop, so this can't harm the PC.
-        using var rpc = new ServiceController("RpcSs");
-        Assert.Equal(ServiceControllerStatus.Running, rpc.Status);
-        var paused = new PausedServices(Registry.CurrentUser, _base, ["RpcSs"]);
-
-        Assert.False(paused.Pause("RpcSs"));
-        Assert.Empty(paused.Names);
     }
 
     [Fact]

@@ -21,6 +21,7 @@
   <ItemGroup>
     <!-- The test project lives under this folder; keep its sources out of the app. -->
     <Compile Remove="tests\**" />
+    <InternalsVisibleTo Include="WinGovernor.Tests" />
   </ItemGroup>
 
   <ItemGroup>

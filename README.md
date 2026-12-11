@@ -26,9 +26,9 @@ Run the same command to migrate an older installation. It replaces your WinGover
 
 Or download the exe directly:
 
-**[WinGovernor.exe (v2.6.2)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.2/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
+**[WinGovernor.exe (v2.6.3)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.3/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
 
-- Release notes: [v2.6.2](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.2)
+- Release notes: [v2.6.3](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.3)
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
@@ -39,9 +39,9 @@ To try new features early, choose **Join Insider** under **Feedback & Privacy** 
 - **If a nightly will not start:** open PowerShell as administrator and run the install command above. It puts the latest Stable version back. Then choose **Return to Stable** in the app, or it will offer the nightly again.
 
 ### Uninstall
-**Versions after 2.6.1:** open **Settings > Apps > Installed apps** (or **Programs and Features** in Control Panel), find WinGovernor and choose **Uninstall**. It offers to put back the Windows settings it changed, and asks whether to delete your preferences, logs and install ID. The entry appears after WinGovernor has been opened once from its Program Files install.
+**2.6.3 and later:** open **Settings > Apps > Installed apps** (or **Programs and Features** in Control Panel), find WinGovernor and choose **Uninstall**. It offers to put back the Windows settings it changed, and asks whether to delete your preferences, logs and install ID. The entry appears after WinGovernor has been opened once from its Program Files install.
 
-**2.6.1 and older**, or if the entry is missing:
+**2.6.2 and older**, or if the entry is missing:
 
 1. On the **System Tweaks** tab (`Ctrl+2`), press **Revert All** to put back the settings WinGovernor saved. It does not change tweaks that have no saved original; switch those off one by one if you want Windows defaults.
 2. Right-click the tray icon and choose **Exit**. This also restarts any services a boost paused.
@@ -171,11 +171,11 @@ dotnet publish WinGovernor.csproj -c Release -r win-x64 --self-contained true -p
 - **Stable:** set `<Version>` in `WinGovernor.csproj`, merge to `main`, then push the matching tag. Do not create the release by hand; the workflow does it and would fail if one exists.
 
 ```powershell
-git tag v2.6.2 origin/main
+git tag v2.6.3 origin/main
 ```
 
 ```powershell
-git push origin v2.6.2
+git push origin v2.6.3
 ```
 
 ### Headless service debloat
@@ -198,7 +198,7 @@ system-optimizer/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net8.0-windows WPF, v2.6.2
+├── WinGovernor.csproj            # net8.0-windows WPF, v2.6.3
 ├── Assets/                       # App icon (ico/png) and logo.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling

@@ -70,7 +70,7 @@ namespace WinGovernor
             _feedbackView = new FeedbackView();
             _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnJoinInsiderRequested += InsiderOverlay.Open;
-            IsVisibleChanged += (s, e) => { AskConsentIfNeeded(); OfferCrashReport(); };
+            IsVisibleChanged += (s, e) => { AskConsentIfNeeded(); OfferCrashReport(); OfferPinTip(); };
 
             // Connect notifications
             _boostView.OnStatusNotification += (msg) => ShowNotification(msg);
@@ -307,6 +307,13 @@ namespace WinGovernor
             Nav_Click(NavFeedback, new RoutedEventArgs());
             _feedbackView.ShowCrash(crash);
         }
+
+        private void OfferPinTip()
+        {
+            if (IsVisible && PinTip.ShouldShow()) PinTipBar.Visibility = Visibility.Visible;
+        }
+
+        private void BtnPinTip_Click(object sender, RoutedEventArgs e) => PinTipBar.Visibility = Visibility.Collapsed;
 
         private void ChkConsentHealth_Changed(object sender, RoutedEventArgs e)
         {

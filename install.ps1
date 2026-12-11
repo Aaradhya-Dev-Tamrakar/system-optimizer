@@ -1,31 +1,104 @@
-# WinGovernor installer:  irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
-# Installs the latest release to %LOCALAPPDATA%\Programs\WinGovernor (no admin needed), so the in-app updater can replace it later.
+# Run in a 64-bit PowerShell window opened as administrator.
 & {
     $ErrorActionPreference = 'Stop'
-    $ProgressPreference = 'SilentlyContinue'   # the progress bar makes downloads very slow in Windows PowerShell 5.1
+    $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $dir = Join-Path $env:LOCALAPPDATA 'Programs\WinGovernor'
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    if (-not [Environment]::Is64BitProcess -or -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw 'Open 64-bit PowerShell with Run as administrator and run this installer again.'
+    }
+
+    $administrators = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+    $system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
+    $users = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
+    $trustedOwners = @($administrators.Value, $system.Value, 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+    $modifyRights = 0x500D0156 # Write, delete, change ACL/owner, GENERIC_WRITE and GENERIC_ALL
+
+    function Assert-ProtectedPath([string] $Path) {
+        $item = Get-Item -LiteralPath $Path -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "The install path contains a redirect: $Path"
+        }
+
+        $acl = Get-Acl -LiteralPath $Path
+        if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -notin $trustedOwners) {
+            throw "The install path is not owned by Windows or Administrators: $Path"
+        }
+        foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
+            if ($rule.AccessControlType -eq 'Allow' -and
+                ($rule.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -eq 0 -and
+                ([int]$rule.FileSystemRights -band $modifyRights) -ne 0 -and
+                $rule.IdentityReference.Value -notin $trustedOwners) {
+                throw "The install path allows writes by an untrusted principal: $Path"
+            }
+        }
+    }
+
+    $programFiles = [Environment]::GetFolderPath('ProgramFiles')
+    if (-not $programFiles) { throw 'Cannot locate Program Files.' }
+    Assert-ProtectedPath $programFiles
+    $dir = Join-Path $programFiles 'WinGovernor'
     $exe = Join-Path $dir 'WinGovernor.exe'
-    $tmp = "$exe.new"
+    if (-not (Test-Path -LiteralPath $dir)) {
+        New-Item -ItemType Directory -Path $dir | Out-Null
+        $acl = [Security.AccessControl.DirectorySecurity]::new()
+        $acl.SetOwner($administrators)
+        $acl.SetAccessRuleProtection($true, $false)
+        foreach ($entry in @(@($administrators, 'FullControl'), @($system, 'FullControl'), @($users, 'ReadAndExecute'))) {
+            $rule = [Security.AccessControl.FileSystemAccessRule]::new(
+                $entry[0], [Security.AccessControl.FileSystemRights]$entry[1], 'ContainerInherit, ObjectInherit', 'None', 'Allow')
+            $acl.AddAccessRule($rule)
+        }
+        Set-Acl -LiteralPath $dir -AclObject $acl
+    }
+    Assert-ProtectedPath $dir
 
-    # /releases/latest/download/ redirects to the newest release's asset without using the rate-limited GitHub API.
+    if (Test-Path -LiteralPath $exe) { Assert-ProtectedPath $exe }
+    $tmp = Join-Path $dir ("WinGovernor-{0}.new" -f [guid]::NewGuid())
     $base = 'https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/latest/download'
-
     Write-Host "Installing the latest WinGovernor to $dir ..."
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
     try {
         Invoke-WebRequest "$base/WinGovernor.exe" -OutFile $tmp -UseBasicParsing
-        $expected = ([Text.Encoding]::ASCII.GetString((Invoke-WebRequest "$base/WinGovernor.exe.sha256" -UseBasicParsing).Content) -split '\s+')[0].Trim().ToLower()
-        $actual = (Get-FileHash $tmp -Algorithm SHA256).Hash.ToLower()
-        if ($actual -ne $expected) { throw "Checksum mismatch: expected $expected, got $actual. Nothing was installed." }
+        $response = (Invoke-WebRequest "$base/WinGovernor.exe.sha256" -UseBasicParsing).Content
+        if ($response -is [byte[]]) { $response = [Text.Encoding]::ASCII.GetString($response) }
+        $expected = ($response.Trim() -split '\s+')[0].ToLowerInvariant()
+        $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $expected) { throw 'Downloaded WinGovernor failed its SHA-256 check.' }
 
-        # A running copy can be renamed but not overwritten; the app deletes *.bak on its next start.
-        if (Test-Path $exe) { Move-Item $exe "$exe.bak" -Force }
-        Move-Item $tmp $exe
+        $fileAcl = Get-Acl -LiteralPath $tmp
+        $fileAcl.SetOwner($administrators)
+        Set-Acl -LiteralPath $tmp -AclObject $fileAcl
+        Assert-ProtectedPath $tmp
+        # Use a unique backup in the protected directory. The app removes its backups on launch.
+        $backup = "$tmp.bak"
+        if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe -Destination $backup }
+        try {
+            Move-Item -LiteralPath $tmp -Destination $exe
+        }
+        catch {
+            if (Test-Path -LiteralPath $backup) { Move-Item -LiteralPath $backup -Destination $exe }
+            throw
+        }
     }
     finally {
-        Remove-Item $tmp -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+    }
+
+    # Update any existing elevated launchers before starting the installed copy. Disable a stale
+    # launcher first so it remains disabled if repointing fails.
+    $action = New-ScheduledTaskAction -Execute $exe -Argument '--autostart' -WorkingDirectory $dir
+    $legacyTasks = @(Get-ScheduledTask | Where-Object {
+        $_.TaskPath -eq '\' -and $_.TaskName -in 'WinGovernor_Autostart', 'NovaOptimizer_Autostart'
+    })
+    $enabledTaskNames = @($legacyTasks | Where-Object { $_.Settings.Enabled } | ForEach-Object TaskName)
+    foreach ($task in $legacyTasks) {
+        if ($task.TaskName -in $enabledTaskNames) { Disable-ScheduledTask -InputObject $task | Out-Null }
+    }
+    foreach ($task in $legacyTasks) {
+        Set-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -Action $action | Out-Null
+        if ($task.TaskName -in $enabledTaskNames) { Enable-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath | Out-Null }
     }
 
     $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'WinGovernor.lnk'
@@ -34,6 +107,7 @@
     $shortcut.WorkingDirectory = $dir
     $shortcut.Save()
 
-    Write-Host "Installed. Start Menu shortcut: WinGovernor. Launching (accept the admin prompt) ..."
-    Start-Process $exe
+    Write-Host 'Installed. Launching WinGovernor from its Start Menu shortcut.'
+    # --replace: a copy already running from this path would otherwise stay open on the old version.
+    Start-Process -FilePath $exe -ArgumentList '--replace' -WorkingDirectory $dir
 }

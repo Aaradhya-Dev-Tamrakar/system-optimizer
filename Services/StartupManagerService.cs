@@ -1,264 +1,234 @@
 using System;
-using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Xml.Linq;
 using Microsoft.Win32;
-using WinGovernor.Models;
 using WinGovernor.Native;
 
 namespace WinGovernor.Services
 {
     public class StartupManagerService
     {
+        private const string TaskName = "WinGovernor_Autostart";
+        private const string LegacyTaskName = "NovaOptimizer_Autostart";
+        private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string AppKeyPath = @"Software\WinGovernor";
+        private const string MigrationPending = "StartupMigrationPending";
+
+        private sealed record StartupTask(bool Enabled, bool UsesManagedInstall);
+
         public event Action<bool>? OnGovernorStartupChanged;
+
+        public bool CanEnableGovernorStartup() =>
+            NativeMethods.IsAdministrator() && ManagedInstall.IsProtectedExecutable(Environment.ProcessPath);
 
         public bool IsGovernorStartupEnabled()
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false);
-                if (key?.GetValue("WinGovernor") != null) return true;
-
-                // Also verify Task Scheduler
-                var psi = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = "schtasks.exe",
-                    Arguments = "/query /tn \"WinGovernor_Autostart\"",
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-                using var proc = System.Diagnostics.Process.Start(psi);
-                if (proc != null)
-                {
-                    proc.WaitForExit(2000);
-                    return proc.ExitCode == 0;
-                }
+                return ManagedInstall.IsProtectedExecutable(ManagedInstall.ExecutablePath) &&
+                    GetStartupTask(TaskName) is { Enabled: true, UsesManagedInstall: true };
             }
-            catch { }
-            return false;
-        }
-
-        private static string RunSchtasks(string args, int timeoutMs = 3000)
-        {
-            try
+            catch (Exception ex)
             {
-                var psi = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = "schtasks.exe",
-                    Arguments = args,
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-                using var proc = System.Diagnostics.Process.Start(psi);
-                if (proc == null) return string.Empty;
-                string output = proc.StandardOutput.ReadToEnd();
-                proc.WaitForExit(timeoutMs);
-                return proc.ExitCode == 0 ? output : string.Empty;
-            }
-            catch
-            {
-                return string.Empty;
+                Debug.WriteLine($"[Startup] Could not read startup task: {ex.Message}");
+                return false;
             }
         }
 
-        private static string? GetRegisteredTaskExe(string taskName)
-        {
-            string xml = RunSchtasks($"/query /tn \"{taskName}\" /xml");
-            var m = System.Text.RegularExpressions.Regex.Match(xml, @"<Command>(?<cmd>.*?)</Command>",
-                System.Text.RegularExpressions.RegexOptions.Singleline);
-            return m.Success ? System.Net.WebUtility.HtmlDecode(m.Groups["cmd"].Value).Trim().Trim('"') : null;
-        }
-
-        /// <summary>
-        /// Self-heal on launch: migrates the legacy NovaOptimizer autostart entries and re-points the
-        /// autostart task / Run key at the currently running executable so boot never launches a stale build.
-        /// </summary>
         public void MigrateAndHealAutostart()
         {
             try
             {
-                const string legacyTask = "NovaOptimizer_Autostart";
-                bool legacyEnabled = false;
+                if (!NativeMethods.IsAdministrator()) return;
 
-                if (!string.IsNullOrEmpty(RunSchtasks($"/query /tn \"{legacyTask}\"")))
+                StartupTask? existing = GetStartupTask(TaskName);
+                StartupTask? legacy = GetStartupTask(LegacyTaskName);
+                bool requested = existing?.Enabled == true || legacy?.Enabled == true || HasLegacyPreference();
+                bool protectedInstall = ManagedInstall.IsProtectedExecutable(ManagedInstall.ExecutablePath);
+                bool existingIsSafe = existing is { UsesManagedInstall: true } && protectedInstall;
+                if (requested && !(existingIsSafe && existing?.Enabled == true))
                 {
-                    legacyEnabled = true;
-                    RunSchtasks($"/delete /tn \"{legacyTask}\" /f");
+                    // Preserve intent if there is no safe installation yet or a scheduler change fails.
+                    using var settings = Registry.CurrentUser.CreateSubKey(AppKeyPath);
+                    settings.SetValue(MigrationPending, 1, RegistryValueKind.DWord);
                 }
 
-                using (var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                bool currentRetired = existing == null || existingIsSafe || RetireTask(TaskName);
+                bool legacyRetired = legacy == null || RetireTask(LegacyTaskName);
+                if (!currentRetired || !legacyRetired) return;
+
+                if (requested && protectedInstall && existing is not { Enabled: true, UsesManagedInstall: true })
                 {
-                    if (runKey?.GetValue("NovaOptimizer") != null)
-                    {
-                        legacyEnabled = true;
-                        runKey.DeleteValue("NovaOptimizer", false);
-                    }
+                    if (!RegisterProtectedTask()) return;
+                    existingIsSafe = true;
                 }
 
-                string? current = Environment.ProcessPath;
-                if (string.IsNullOrEmpty(current) || !File.Exists(current)) return;
-                if (current.EndsWith("dotnet.exe", StringComparison.OrdinalIgnoreCase)) return;
-
-                bool enabled = legacyEnabled || IsGovernorStartupEnabled();
-                if (!enabled) return;
-
-                string? taskExe = GetRegisteredTaskExe("WinGovernor_Autostart");
-                string? runValue = null;
-                using (var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false))
-                {
-                    runValue = runKey?.GetValue("WinGovernor") as string;
-                }
-
-                bool taskStale = taskExe != null && !string.Equals(taskExe, current, StringComparison.OrdinalIgnoreCase);
-                bool runStale = runValue != null && !runValue.Contains(current, StringComparison.OrdinalIgnoreCase);
-                bool missing = taskExe == null && runValue == null;
-
-                if (legacyEnabled || taskStale || runStale || missing)
-                {
-                    SetGovernorStartup(true);
-                }
-                else if (taskExe != null)
-                {
-                    RemoveTaskLimits("WinGovernor_Autostart"); // tasks created before this fix still have them
-                }
+                if (existingIsSafe) RemoveTaskLimits(TaskName);
+                RemoveLegacyRunEntries(clearPending: protectedInstall || !requested);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Startup] Migration failed: {ex.Message}");
+            }
         }
 
-        /// <summary>
-        /// schtasks /create applies defaults that skip the task on battery, stop it when unplugged and kill it after
-        /// 72 hours, and has no flags to turn them off, so clear them through the Task Scheduler COM API.
-        /// </summary>
+        public bool SetGovernorStartup(bool enable)
+        {
+            try
+            {
+                if (enable)
+                {
+                    if (!CanEnableGovernorStartup() || !RegisterProtectedTask()) return false;
+                    if (!RetireTask(LegacyTaskName)) return false;
+                    RemoveTaskLimits(TaskName);
+                }
+                else
+                {
+                    bool currentRetired = RetireTask(TaskName);
+                    bool legacyRetired = RetireTask(LegacyTaskName);
+                    if (!currentRetired || !legacyRetired) return false;
+                }
+
+                RemoveLegacyRunEntries(clearPending: true);
+                OnGovernorStartupChanged?.Invoke(enable);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Startup] Could not change startup preference: {ex.Message}");
+                return false;
+            }
+        }
+
+        private static bool HasLegacyPreference()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath);
+            using var settings = Registry.CurrentUser.OpenSubKey(AppKeyPath);
+            return key?.GetValue("WinGovernor") != null || key?.GetValue("NovaOptimizer") != null ||
+                settings?.GetValue(MigrationPending) is 1;
+        }
+
+        private static void RemoveLegacyRunEntries(bool clearPending)
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            key?.DeleteValue("WinGovernor", throwOnMissingValue: false);
+            key?.DeleteValue("NovaOptimizer", throwOnMissingValue: false);
+            if (clearPending)
+            {
+                using var settings = Registry.CurrentUser.OpenSubKey(AppKeyPath, writable: true);
+                settings?.DeleteValue(MigrationPending, throwOnMissingValue: false);
+            }
+        }
+
+        private static bool RegisterProtectedTask()
+        {
+            string executable = ManagedInstall.ExecutablePath;
+            if (!ManagedInstall.IsProtectedExecutable(executable)) return false;
+            return TryRunSchtasks(
+                $"/create /tn \"{TaskName}\" /tr \"\\\"{executable}\\\" --autostart\" /sc onlogon /rl highest /f");
+        }
+
+        private static bool RetireTask(string taskName)
+        {
+            if (TryRunSchtasks($"/delete /tn \"{taskName}\" /f")) return true;
+            var remaining = GetStartupTask(taskName);
+            return remaining == null || !remaining.Enabled ||
+                TryRunSchtasks($"/change /tn \"{taskName}\" /disable");
+        }
+
+        private static StartupTask? GetStartupTask(string taskName)
+        {
+            try
+            {
+                dynamic folder = GetTaskFolder();
+                dynamic registration = folder.GetTask(taskName);
+                string xml = registration.Xml;
+                var task = XDocument.Parse(xml).Root!;
+                var ns = task.Name.Namespace;
+                var actions = task.Element(ns + "Actions")?.Elements().ToArray();
+                var exec = actions is { Length: 1 } && actions[0].Name == ns + "Exec" ? actions[0] : null;
+                string? command = exec?.Element(ns + "Command")?.Value.Trim().Trim('"');
+                string? arguments = exec?.Element(ns + "Arguments")?.Value.Trim();
+                string? workingDirectory = exec?.Element(ns + "WorkingDirectory")?.Value.Trim();
+                return new StartupTask(
+                    (bool)registration.Enabled,
+                    ManagedInstall.IsManagedExecutable(command) &&
+                        (string.IsNullOrEmpty(workingDirectory) ||
+                            string.Equals(workingDirectory, ManagedInstall.DirectoryPath, StringComparison.OrdinalIgnoreCase)) &&
+                        string.Equals(arguments, "--autostart", StringComparison.OrdinalIgnoreCase));
+            }
+            catch (System.Xml.XmlException)
+            {
+                // A task whose action cannot be read is not trusted.
+                return new StartupTask(true, false);
+            }
+            catch (Exception ex) when (ex.HResult == unchecked((int)0x80070002)) // task not found
+            {
+                return null;
+            }
+        }
+
+        private static dynamic GetTaskFolder()
+        {
+            dynamic scheduler = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
+            scheduler.Connect();
+            return scheduler.GetFolder("\\");
+        }
+
+        private static bool TryRunSchtasks(string arguments)
+        {
+            try
+            {
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = Path.Combine(Environment.SystemDirectory, "schtasks.exe"),
+                    Arguments = arguments,
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using var process = Process.Start(startInfo);
+                if (process == null) return false;
+
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                var stderr = process.StandardError.ReadToEndAsync();
+                if (!process.WaitForExit(4000))
+                {
+                    process.Kill();
+                    return false;
+                }
+                _ = stdout.GetAwaiter().GetResult();
+                _ = stderr.GetAwaiter().GetResult();
+                return process.ExitCode == 0;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Startup] Task Scheduler command failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        // schtasks /create has no flags for these settings.
         private static void RemoveTaskLimits(string taskName)
         {
             try
             {
-                dynamic scheduler = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
-                scheduler.Connect();
-                dynamic folder = scheduler.GetFolder("\\");
+                dynamic folder = GetTaskFolder();
                 dynamic definition = folder.GetTask(taskName).Definition;
                 dynamic settings = definition.Settings;
                 if (!settings.DisallowStartIfOnBatteries && !settings.StopIfGoingOnBatteries && settings.ExecutionTimeLimit == "PT0S") return;
 
                 settings.DisallowStartIfOnBatteries = false;
                 settings.StopIfGoingOnBatteries = false;
-                settings.ExecutionTimeLimit = "PT0S"; // no limit
+                settings.ExecutionTimeLimit = "PT0S";
                 folder.RegisterTaskDefinition(taskName, definition, 4 /* TASK_UPDATE */, null, null, 3 /* TASK_LOGON_INTERACTIVE_TOKEN */);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[Startup] Could not remove task limits: {ex.Message}");
-            }
-        }
-
-        public bool SetGovernorStartup(bool enable)
-        {
-            const string taskName = "WinGovernor_Autostart";
-            try
-            {
-                if (enable)
-                {
-                    string? exePath = Environment.ProcessPath;
-                    if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
-                    {
-                        string[] args = Environment.GetCommandLineArgs();
-                        if (args.Length > 0 && !string.IsNullOrEmpty(args[0]))
-                        {
-                            exePath = args[0];
-                        }
-                    }
-
-                    if (!string.IsNullOrEmpty(exePath) && exePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string exeCandidate = Path.ChangeExtension(exePath, ".exe");
-                        if (File.Exists(exeCandidate)) exePath = exeCandidate;
-                    }
-
-                    if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
-                    {
-                        return false;
-                    }
-
-                    // On Windows 11 with administrator privileges:
-                    // Use Task Scheduler with highest privileges to run seamlessly at logon without UAC prompts.
-                    // Clean up any old registry run key to prevent dual-launch.
-                    bool isAdmin = NativeMethods.IsAdministrator();
-                    bool taskCreated = false;
-
-                    if (isAdmin)
-                    {
-                        try
-                        {
-                            var psi = new System.Diagnostics.ProcessStartInfo
-                            {
-                                FileName = "schtasks.exe",
-                                Arguments = $"/create /tn \"{taskName}\" /tr \"\\\"{exePath}\\\" --autostart\" /sc onlogon /rl highest /f",
-                                CreateNoWindow = true,
-                                UseShellExecute = false
-                            };
-                            using var proc = System.Diagnostics.Process.Start(psi);
-                            if (proc != null)
-                            {
-                                proc.WaitForExit(4000);
-                                taskCreated = proc.ExitCode == 0;
-                            }
-                        }
-                        catch { }
-                    }
-
-                    // If task scheduler succeeded, remove registry entry so it doesn't double-start
-                    if (taskCreated)
-                    {
-                        RemoveTaskLimits(taskName);
-                        try
-                        {
-                            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-                            key?.DeleteValue("WinGovernor", false);
-                        }
-                        catch { }
-                    }
-                    else
-                    {
-                        // Fallback: Registry Run key for standard startup
-                        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-                        key?.SetValue("WinGovernor", $"\"{exePath}\" --autostart");
-                    }
-                }
-                else
-                {
-                    // 1. Remove HKCU Run Key
-                    try
-                    {
-                        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-                        key?.DeleteValue("WinGovernor", false);
-                    }
-                    catch { }
-
-                    // 2. Remove Task Scheduler
-                    try
-                    {
-                        var psi = new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = "schtasks.exe",
-                            Arguments = $"/delete /tn \"{taskName}\" /f",
-                            CreateNoWindow = true,
-                            UseShellExecute = false
-                        };
-                        using var proc = System.Diagnostics.Process.Start(psi);
-                        proc?.WaitForExit(3000);
-                    }
-                    catch { }
-                }
-
-                OnGovernorStartupChanged?.Invoke(enable);
-                return true;
-            }
-            catch
-            {
-                return false;
+                Debug.WriteLine($"[Startup] Could not remove task limits: {ex.Message}");
             }
         }
     }

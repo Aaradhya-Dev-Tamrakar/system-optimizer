@@ -182,7 +182,16 @@ namespace WinGovernor.Views
             if (_isSyncingNovaToggle) return;
             if (_startupManager.IsGovernorStartupEnabled() != e.NewValue)
             {
-                _startupManager.SetGovernorStartup(e.NewValue);
+                if (!_startupManager.SetGovernorStartup(e.NewValue))
+                {
+                    _isSyncingNovaToggle = true;
+                    ToggleGovernorStartup.IsChecked = _startupManager.IsGovernorStartupEnabled();
+                    _isSyncingNovaToggle = false;
+                    OnStatusNotification?.Invoke(e.NewValue && !_startupManager.CanEnableGovernorStartup()
+                        ? "Install WinGovernor in Program Files to start it with Windows."
+                        : "WinGovernor could not change the Windows startup task.");
+                    return;
+                }
                 OnStatusNotification?.Invoke(e.NewValue
                     ? "WinGovernor registered to start with Windows."
                     : "WinGovernor removed from Windows startup.");

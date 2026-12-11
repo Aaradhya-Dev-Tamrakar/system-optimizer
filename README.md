@@ -32,6 +32,15 @@ Or download the exe directly:
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
+**Self-installing releases (2.6.5 and later).** Double-click the downloaded `WinGovernor.exe`,
+accept the Windows elevation prompt, and choose **Install**. **Start with Windows**
+is optional. **Run portable** (or `--portable`) opens the downloaded copy without
+registering it or changing the startup task.
+
+From an already elevated terminal, run `WinGovernor.exe --install --quiet` for
+unattended setup. It preserves the existing startup preference and exits without
+opening WinGovernor. Exit code `0` means success and `1` means setup failed.
+
 ### Insider channel
 To try new features early, choose **Join Insider** under **Feedback & Privacy** (`Ctrl+4`). You are then offered nightly builds as well as Stable releases, and you still choose when to install each one. Joining requires sharing health and usage data ([what that includes](PRIVACY.md)); sharing app names stays optional.
 

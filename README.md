@@ -22,7 +22,7 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
 ```
 
-Run the same command to migrate an older installation. It replaces your WinGovernor Start Menu shortcut and repoints an existing startup task to the new path. It then deletes the older copy in `%LOCALAPPDATA%\Programs\WinGovernor` and points your desktop, Start Menu and taskbar shortcuts at the new one. Your settings stay in place. You can update the new installation from the download button in the app's title bar.
+Run the same command to migrate an older installation. It replaces your WinGovernor Start Menu shortcut and repoints an existing startup task to the new path. It then deletes the older copy in `%LOCALAPPDATA%\Programs\WinGovernor` and points your desktop, Start Menu and taskbar shortcuts at the new one. Your settings stay in place. You can update the new installation from the download button in the app's title bar. A dot on that button means an update is waiting. If the window is hidden, a Windows notification also tells you once about each new Stable release.
 
 Or download the exe directly:
 

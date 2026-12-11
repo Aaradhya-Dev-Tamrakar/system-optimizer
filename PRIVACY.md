@@ -18,7 +18,7 @@ WinGovernor shares no usage data unless you opt in. Without that, the only conne
 
 ## Update checks
 
-Each time WinGovernor starts, it asks GitHub for the latest release. It downloads an update only when you choose to install it. The request does not include your install ID or anything about your PC, but GitHub can see your IP address, as with any website. This check cannot be turned off in the app. See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+When WinGovernor starts, and about every six hours while it runs, it asks GitHub for the latest release. If that fails, it tries again after 15 minutes. It downloads an update only when you choose to install it. The request does not include your install ID or anything about your PC, but GitHub can see your IP address, as with any website. This check cannot be turned off in the app. See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## The Insider channel
 

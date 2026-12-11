@@ -14,6 +14,7 @@ namespace WinGovernor.Native
         private const int WM_TRAYICON = WM_USER + 102;
         private const int WM_LBUTTONUP = 0x0202;
         private const int WM_RBUTTONUP = 0x0205;
+        private const int NIN_BALLOONUSERCLICK = WM_USER + 5;
 
         private const uint NIM_ADD = 0x00000000;
         private const uint NIM_MODIFY = 0x00000001;
@@ -22,6 +23,8 @@ namespace WinGovernor.Native
         private const uint NIF_MESSAGE = 0x00000001;
         private const uint NIF_ICON = 0x00000002;
         private const uint NIF_TIP = 0x00000004;
+        private const uint NIF_INFO = 0x00000010;
+        private const uint NIIF_USER = 0x00000004; // the app's own icon
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         private struct NOTIFYICONDATA
@@ -77,6 +80,7 @@ namespace WinGovernor.Native
 
         public event Action? OnQuickCleanRequested;
         public event Action<BoostProfile>? OnProfileRequested;
+        public event Action? OnNotificationClicked;
 
         private TextBlock _statusText = new();
         private readonly System.Collections.Generic.Dictionary<BoostProfile, MenuItem> _profileItems = new();
@@ -228,6 +232,23 @@ namespace WinGovernor.Native
             Shell_NotifyIcon(NIM_MODIFY, ref data);
         }
 
+        /// <summary>Shows a Windows notification, for when the window is hidden. Clicking it raises <see cref="OnNotificationClicked"/>.</summary>
+        public void Notify(string title, string text)
+        {
+            if (!_isAdded) return;
+            var data = new NOTIFYICONDATA
+            {
+                cbSize = (uint)Marshal.SizeOf(typeof(NOTIFYICONDATA)),
+                hWnd = _hWnd,
+                uID = 1001,
+                uFlags = NIF_INFO,
+                szInfoTitle = title,
+                szInfo = text,
+                dwInfoFlags = NIIF_USER
+            };
+            Shell_NotifyIcon(NIM_MODIFY, ref data);
+        }
+
         private static readonly (BoostProfile Profile, string Name, string Glyph)[] Profiles =
         [
             (BoostProfile.None, "Standard (no boost)", ""),
@@ -331,6 +352,11 @@ namespace WinGovernor.Native
                 if (mouseMsg == WM_LBUTTONUP)
                 {
                     ShowWindow();
+                    handled = true;
+                }
+                else if (mouseMsg == NIN_BALLOONUSERCLICK)
+                {
+                    OnNotificationClicked?.Invoke();
                     handled = true;
                 }
                 else if (mouseMsg == WM_RBUTTONUP)

@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using Microsoft.Win32;
 
 namespace WinGovernor.Services
 {
@@ -73,6 +74,21 @@ namespace WinGovernor.Services
 
         /// <summary>Stable reads "2.1.0"; a nightly keeps its fourth number, "2.1.0.57".</summary>
         public static string Display(Version v) => v.ToString(v.Revision > 0 ? 4 : 3);
+
+        /// <summary>True the first time a version should be announced. A nightly never interrupts someone who has the window closed.</summary>
+        public static bool ShouldAnnounce(Version version, bool windowOpen) =>
+            ShouldAnnounce(Registry.CurrentUser, @"Software\WinGovernor", version, windowOpen);
+
+        internal static bool ShouldAnnounce(RegistryKey root, string keyPath, Version version, bool windowOpen)
+        {
+            const string valueName = "AnnouncedUpdate";
+            if (version.Revision > 0 && !windowOpen) return false;
+
+            using var key = root.CreateSubKey(keyPath);
+            if (key.GetValue(valueName) as string == Display(version)) return false;
+            key.SetValue(valueName, Display(version), RegistryValueKind.String);
+            return true;
+        }
 
         /// <summary>Downloads and verifies the update, swaps it with the running exe and starts it. The caller must then shut down.</summary>
         public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null)

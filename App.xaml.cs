@@ -17,6 +17,8 @@ namespace WinGovernor
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            Services.ShellShortcuts.SetProcessAppId();
+
             DispatcherUnhandledException += (_, args) =>
             {
                 args.Handled = true;
@@ -56,8 +58,8 @@ namespace WinGovernor
 
             if (e.Args.Contains(Services.Uninstaller.Argument, StringComparer.OrdinalIgnoreCase))
             {
-                Services.Uninstaller.Run();
-                Environment.Exit(0);
+                int exitCode = Services.Uninstaller.Run(e.Args.Contains(Services.Uninstaller.QuietArgument, StringComparer.OrdinalIgnoreCase));
+                Environment.Exit(exitCode);
                 return;
             }
 
@@ -69,6 +71,7 @@ namespace WinGovernor
 
             StopStaleInstancesAndCleanBak();
             Services.Uninstaller.Register();
+            Services.ShellShortcuts.Repair();
             MigrateLegacyData();
             // A crash, or an update that replaced the old copy mid-boost, can leave services paused.
             System.Threading.Tasks.Task.Run(() => Services.TurboBoostService.PausedServices.RestoreAll());

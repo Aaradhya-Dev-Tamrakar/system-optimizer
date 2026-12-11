@@ -39,7 +39,13 @@ To try new features early, choose **Join Insider** under **Feedback & Privacy** 
 - **If a nightly will not start:** open PowerShell as administrator and run the install command above. It puts the latest Stable version back. Then choose **Return to Stable** in the app, or it will offer the nightly again.
 
 ### Uninstall
-**2.6.3 and later:** open **Settings > Apps > Installed apps** (or **Programs and Features** in Control Panel), find WinGovernor and choose **Uninstall**. It offers to put back the Windows settings it changed, and asks whether to delete your preferences, logs and install ID. The entry appears after WinGovernor has been opened once from its Program Files install.
+**2.6.3 and later:** open **Settings > Apps > Installed apps** (or **Programs and Features** in Control Panel), find WinGovernor and choose **Uninstall**. It offers to put back the Windows settings it changed, and asks whether to delete your preferences, logs and install ID. `install.ps1` registers the entry immediately on install (and WinGovernor refreshes it on launch).
+
+For unattended removal (keeps existing Windows tweaks and user data; exit codes `0` = success, `1` = error, `2` = not an installed copy):
+
+```powershell
+& "$env:ProgramFiles\WinGovernor\WinGovernor.exe" --uninstall --quiet
+```
 
 **2.6.2 and older**, or if the entry is missing:
 
@@ -95,7 +101,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Auto-tamer**, on by default, puts hogs in EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) at Idle priority. A single background app counts as a hog at about 2.5 CPU threads (never below 12% of the whole CPU), or any background app once total load reaches 75%.
 
 ### 4. Startup and registry tweaks
-- **Auto-start.** Install WinGovernor in Program Files before enabling **Start with Windows**. The scheduled task starts it at logon with highest privileges, hidden in the tray, and runs on battery. Look for `WinGovernor_Autostart` in Task Scheduler.
+- **Auto-start.** Install WinGovernor in Program Files before enabling **Start with Windows**. The scheduled task starts it at logon with highest privileges, hidden in the tray, and runs on battery. Look for `WinGovernor_Autostart` in Task Scheduler (because it uses Task Scheduler for elevation, it does not appear in Task Manager's **Startup apps** list).
 - **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy. If WinGovernor is installed in Program Files, opening another copy of the same or an older version opens the installed one instead.
 - **Tweaks.** Each one has its own switch. Only tweaks that apply to this PC are listed.
 - **Revert.** Before changing anything, WinGovernor saves the value your PC had, under `HKLM\SOFTWARE\WinGovernor`. Revert puts exactly that back. *Revert All* leaves alone any tweak that was already on before originals were saved; switching one of those off by hand asks first, because it can only use typical defaults.

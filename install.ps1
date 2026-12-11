@@ -102,17 +102,27 @@
     }
 
     $shell = New-Object -ComObject WScript.Shell
-    $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'WinGovernor.lnk'
+    $commonPrograms = [Environment]::GetFolderPath('CommonPrograms')
+    $userPrograms = [Environment]::GetFolderPath('Programs')
+    $lnk = Join-Path $commonPrograms 'WinGovernor.lnk'
     $shortcut = $shell.CreateShortcut($lnk)
     $shortcut.TargetPath = $exe
     $shortcut.WorkingDirectory = $dir
     $shortcut.Save()
 
+    $oldUserLnk = Join-Path $userPrograms 'WinGovernor.lnk'
+    if (Test-Path -LiteralPath $oldUserLnk) {
+        $oldShortcut = $shell.CreateShortcut($oldUserLnk)
+        if ($oldShortcut.TargetPath -eq $exe) {
+            Remove-Item -LiteralPath $oldUserLnk -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     # Older installers put a copy in the user's own folder. Two copies close each other and fight over the
     # startup task, so remove that one. Only WinGovernor's own files go; settings and logs live elsewhere.
     $oldDir = Join-Path $env:LOCALAPPDATA 'Programs\WinGovernor'
     $oldExe = Join-Path $oldDir 'WinGovernor.exe'
-    $shortcutFolders = [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'),
+    $shortcutFolders = $commonPrograms, $userPrograms, [Environment]::GetFolderPath('Desktop'),
         (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar')
     try {
         foreach ($file in Get-ChildItem -LiteralPath $shortcutFolders -Filter *.lnk -Recurse -Force -ErrorAction SilentlyContinue) {
@@ -140,8 +150,31 @@
         Write-Warning "WinGovernor is installed, but the older copy in $oldDir could not be fully removed: $_"
     }
 
+    $verInfo = (Get-Item -LiteralPath $exe).VersionInfo
+    $displayVersion = if ($verInfo.FilePrivatePart -gt 0) {
+        "{0}.{1}.{2}.{3}" -f $verInfo.FileMajorPart, $verInfo.FileMinorPart, $verInfo.FileBuildPart, $verInfo.FilePrivatePart
+    } else {
+        "{0}.{1}.{2}" -f $verInfo.FileMajorPart, $verInfo.FileMinorPart, $verInfo.FileBuildPart
+    }
+    $uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinGovernor'
+    if (-not (Test-Path -LiteralPath $uninstallKey)) { New-Item -Path $uninstallKey -Force | Out-Null }
+    New-ItemProperty -Path $uninstallKey -Name 'DisplayName' -Value 'WinGovernor' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'DisplayIcon' -Value $exe -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'DisplayVersion' -Value $displayVersion -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'Publisher' -Value 'Aaradhya Dev Tamrakar' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'InstallLocation' -Value $dir -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'EstimatedSize' -Value ([int][Math]::Floor((Get-Item -LiteralPath $exe).Length / 1024)) -PropertyType DWord -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'UninstallString' -Value "`"$exe`" --uninstall" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'QuietUninstallString' -Value "`"$exe`" --uninstall --quiet" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'URLInfoAbout' -Value 'https://aaradhyadt.github.io/WinGovernor/' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'NoModify' -Value 1 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty -Path $uninstallKey -Name 'NoRepair' -Value 1 -PropertyType DWord -Force | Out-Null
+    if ($null -eq (Get-ItemProperty -Path $uninstallKey -Name 'InstallDate' -ErrorAction SilentlyContinue)) {
+        New-ItemProperty -Path $uninstallKey -Name 'InstallDate' -Value (Get-Date).ToString('yyyyMMdd') -PropertyType String -Force | Out-Null
+    }
+
     Write-Host 'Privacy policy: https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/blob/main/PRIVACY.md'
-    Write-Host 'To uninstall: https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer#uninstall'
+    Write-Host 'To uninstall: Settings > Apps > Installed apps -> WinGovernor'
     Write-Host 'Installed. Launching WinGovernor from its Start Menu shortcut.'
     # --replace: a copy already running from this path would otherwise stay open on the old version.
     Start-Process -FilePath $exe -ArgumentList '--replace' -WorkingDirectory $dir

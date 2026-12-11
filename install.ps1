@@ -140,6 +140,8 @@
         Write-Warning "WinGovernor is installed, but the older copy in $oldDir could not be fully removed: $_"
     }
 
+    Write-Host 'Privacy policy: https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/blob/main/PRIVACY.md'
+    Write-Host 'To uninstall: https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer#uninstall'
     Write-Host 'Installed. Launching WinGovernor from its Start Menu shortcut.'
     # --replace: a copy already running from this path would otherwise stay open on the old version.
     Start-Process -FilePath $exe -ArgumentList '--replace' -WorkingDirectory $dir

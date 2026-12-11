@@ -20,7 +20,7 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
 ```
 
-Run the same command to migrate an older installation. It replaces your WinGovernor Start Menu shortcut and repoints an existing startup task to the new path. Your settings stay in place. You can update the new installation from the download button in the app's title bar.
+Run the same command to migrate an older installation. It replaces your WinGovernor Start Menu shortcut and repoints an existing startup task to the new path. It then deletes the older copy in `%LOCALAPPDATA%\Programs\WinGovernor` and points your desktop, Start Menu and taskbar shortcuts at the new one. Your settings stay in place. You can update the new installation from the download button in the app's title bar.
 
 Or download the exe directly:
 
@@ -70,7 +70,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 
 ### 4. Startup and registry tweaks
 - **Auto-start.** Install WinGovernor in Program Files before enabling **Start with Windows**. The scheduled task starts it at logon with highest privileges, hidden in the tray, and runs on battery. Look for `WinGovernor_Autostart` in Task Scheduler.
-- **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy.
+- **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy. If WinGovernor is installed in Program Files, opening another copy of the same or an older version opens the installed one instead.
 - **Tweaks.** Each one has its own switch. Only tweaks that apply to this PC are listed.
 - **Revert.** Before changing anything, WinGovernor saves the value your PC had, under `HKLM\SOFTWARE\WinGovernor`. Revert puts exactly that back. *Revert All* leaves alone any tweak that was already on before originals were saved; switching one of those off by hand asks first, because it can only use typical defaults.
 

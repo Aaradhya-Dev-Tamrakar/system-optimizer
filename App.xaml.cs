@@ -54,7 +54,7 @@ namespace WinGovernor
                 return;
             }
 
-            if (HandOffToRunningInstance(e.Args))
+            if (Services.ManagedInstall.TryOpenInstead(e.Args) || HandOffToRunningInstance(e.Args))
             {
                 Environment.Exit(0);
                 return;

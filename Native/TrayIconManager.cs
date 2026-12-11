@@ -234,7 +234,7 @@ namespace WinGovernor.Native
         public void Notify(string title, string text)
         {
             if (!_isAdded) return;
-            if (_notifyIcon == IntPtr.Zero) _notifyIcon = LoadIcon(256); // Windows scales it down; the tray icon would be stretched
+            if (_notifyIcon == IntPtr.Zero) _notifyIcon = LoadIcon(128); // smaller gets stretched on high-DPI screens; 256 comes out with jagged edges
             var data = new NOTIFYICONDATA
             {
                 cbSize = (uint)Marshal.SizeOf(typeof(NOTIFYICONDATA)),

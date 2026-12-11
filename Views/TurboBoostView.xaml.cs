@@ -132,16 +132,18 @@ namespace WinGovernor.Views
             var metrics = _ramOptimizer.GetMemoryMetrics();
 
             TxtInUse.Text = $"{metrics.InUseGB:F1} GB ({metrics.InUsePercent:F0}%)";
-            TxtStandby.Text = $"{metrics.StandbyGB:F1} GB ({metrics.StandbyPercent:F0}%)";
-            TxtFree.Text = $"{metrics.FreeGB:F1} GB ({metrics.FreePercent:F0}%)";
+            double? standby = metrics.StandbyPercent;
+            double? free = metrics.FreePercent;
+            TxtStandby.Text = standby.HasValue ? $"{metrics.StandbyGB:F1} GB ({standby:F0}%)" : "Unavailable";
+            TxtFree.Text = free.HasValue ? $"{metrics.FreeGB:F1} GB ({free:F0}%)" : "Unavailable";
 
-            double inUse = Math.Max(1, metrics.InUsePercent);
-            double standby = Math.Max(1, metrics.StandbyPercent);
-            double free = Math.Max(1, metrics.FreePercent);
+            RamBarContainer.Visibility = standby.HasValue && free.HasValue ? Visibility.Visible : Visibility.Hidden;
+            if (!standby.HasValue || !free.HasValue)
+                return;
 
-            ColInUse.Width = new GridLength(inUse, GridUnitType.Star);
-            ColStandby.Width = new GridLength(standby, GridUnitType.Star);
-            ColFree.Width = new GridLength(free, GridUnitType.Star);
+            ColInUse.Width = new GridLength(Math.Max(1, metrics.InUsePercent), GridUnitType.Star);
+            ColStandby.Width = new GridLength(Math.Max(1, standby.Value), GridUnitType.Star);
+            ColFree.Width = new GridLength(Math.Max(1, free.Value), GridUnitType.Star);
         }
 
         private System.Windows.Media.Brush GetBrush(string key, string fallbackHex = "#3B82F6")

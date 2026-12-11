@@ -56,8 +56,9 @@ namespace WinGovernor.Services
         /// </summary>
         public bool ShouldAutoClean(MemoryMetrics m) =>
             m.InUsePercent >= AutoCleanThresholdPercent ||
-            m.StandbyPercent >= AutoCleanStandbyPercent ||
-            (m.FreePercent < AutoCleanLowFreePercent && m.StandbyPercent >= AutoCleanMinStandbyPercent);
+            (m.StandbyPercent is double standby &&
+                (standby >= AutoCleanStandbyPercent ||
+                    (m.FreePercent is double free && free < AutoCleanLowFreePercent && standby >= AutoCleanMinStandbyPercent)));
 
         public string DescribeAutoCleanTriggers(double totalGB) =>
             $"When enabled, WinGovernor purges the standby cache whenever In-Use RAM exceeds {AutoCleanThresholdPercent:F0}%, " +
@@ -118,7 +119,7 @@ namespace WinGovernor.Services
 
         public MemoryMetrics GetMemoryMetrics()
         {
-            var metrics = new MemoryMetrics();
+            var metrics = new MemoryMetrics { StandbyBytes = StandbyMemoryCounters.ReadBytes() };
 
             var memStatus = new NativeMethods.MEMORYSTATUSEX();
             memStatus.dwLength = (uint)Marshal.SizeOf(typeof(NativeMethods.MEMORYSTATUSEX));
@@ -135,9 +136,6 @@ namespace WinGovernor.Services
             if (NativeMethods.GetPerformanceInfo(out perfInfo, perfInfo.cb))
             {
                 ulong pageSize = (ulong)perfInfo.PageSize;
-                ulong systemCache = (ulong)perfInfo.SystemCache * pageSize;
-
-                metrics.StandbyBytes = systemCache;
                 metrics.CommitTotalBytes = (ulong)perfInfo.CommitTotal * pageSize;
                 metrics.CommitLimitBytes = (ulong)perfInfo.CommitLimit * pageSize;
                 metrics.PagedPoolBytes = (ulong)perfInfo.KernelPaged * pageSize;
@@ -265,9 +263,10 @@ namespace WinGovernor.Services
                 return (long)(afterAvail - beforeAvail);
             }
 
-            if (before.StandbyBytes > after.StandbyBytes)
+            if (before.StandbyBytes is ulong beforeStandby && after.StandbyBytes is ulong afterStandby &&
+                beforeStandby > afterStandby)
             {
-                return (long)(before.StandbyBytes - after.StandbyBytes);
+                return (long)(beforeStandby - afterStandby);
             }
 
             return 0;

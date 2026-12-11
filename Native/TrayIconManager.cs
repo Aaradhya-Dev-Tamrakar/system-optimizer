@@ -234,7 +234,7 @@ namespace WinGovernor.Native
         public void Notify(string title, string text)
         {
             if (!_isAdded) return;
-            if (_notifyIcon == IntPtr.Zero) _notifyIcon = LoadIcon(128); // smaller gets stretched on high-DPI screens; 256 comes out with jagged edges
+            if (_notifyIcon == IntPtr.Zero) _notifyIcon = LoadIcon(64); // the size Windows draws at 150% scaling; it shrinks 128 and 256 with jagged edges. shortcut: slightly soft above 150%, pick by DPI if that matters
             var data = new NOTIFYICONDATA
             {
                 cbSize = (uint)Marshal.SizeOf(typeof(NOTIFYICONDATA)),

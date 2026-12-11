@@ -24,9 +24,9 @@ Run the same command to migrate an older installation. It replaces your WinGover
 
 Or download the exe directly:
 
-**[WinGovernor.exe (v2.6.0)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.0/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
+**[WinGovernor.exe (v2.6.1)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.1/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
 
-- Release notes: [v2.6.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.0)
+- Release notes: [v2.6.1](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.1)
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
@@ -165,11 +165,11 @@ dotnet publish WinGovernor.csproj -c Release -r win-x64 --self-contained true -p
 - **Stable:** set `<Version>` in `WinGovernor.csproj`, merge to `main`, then push the matching tag. Do not create the release by hand; the workflow does it and would fail if one exists.
 
 ```powershell
-git tag v2.6.0 origin/main
+git tag v2.6.1 origin/main
 ```
 
 ```powershell
-git push origin v2.6.0
+git push origin v2.6.1
 ```
 
 ### Headless service debloat
@@ -192,7 +192,7 @@ system-optimizer/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net8.0-windows WPF, v2.6.0
+├── WinGovernor.csproj            # net8.0-windows WPF, v2.6.1
 ├── Assets/                       # App icon (ico/png) and logo.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling

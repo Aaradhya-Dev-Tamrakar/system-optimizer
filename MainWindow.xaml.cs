@@ -318,7 +318,16 @@ namespace WinGovernor
         {
             if (_isSyncingStartupCheck) return;
             bool enable = ChkStartWithWindows.IsChecked == true;
-            _startupManager.SetGovernorStartup(enable);
+            if (!_startupManager.SetGovernorStartup(enable))
+            {
+                _isSyncingStartupCheck = true;
+                ChkStartWithWindows.IsChecked = _startupManager.IsGovernorStartupEnabled();
+                _isSyncingStartupCheck = false;
+                ShowNotification(enable && !_startupManager.CanEnableGovernorStartup()
+                    ? "Install WinGovernor in Program Files to start it with Windows."
+                    : "WinGovernor could not change the Windows startup task.");
+                return;
+            }
             ShowNotification(enable 
                 ? "WinGovernor registered to start with Windows." 
                 : "WinGovernor removed from Windows startup.");

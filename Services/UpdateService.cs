@@ -63,7 +63,10 @@ namespace WinGovernor.Services
         public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null)
         {
             string current = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the running exe.");
-            string staged = current + ".new";
+            bool managedInstall = ManagedInstall.IsManagedExecutable(current);
+            if (managedInstall && !ManagedInstall.IsProtectedExecutable(current))
+                throw new UnauthorizedAccessException("WinGovernor's install permissions are unsafe. Reinstall from an administrator PowerShell window.");
+            string staged = managedInstall ? $"{current}.{Guid.NewGuid():N}.new" : current + ".new";
             string backup = current + ".bak"; // App.StopStaleInstancesAndCleanBak deletes this on the next start
 
             // A dev build next to WinGovernor.dll would break if only its exe were swapped for a single-file release.
@@ -83,6 +86,8 @@ namespace WinGovernor.Services
                 }
                 if (actual != expected)
                     throw new InvalidDataException("Downloaded update failed its SHA-256 check.");
+                if (managedInstall)
+                    ManagedInstall.ProtectStagedExecutable(staged);
 
                 // A running exe can be renamed but not overwritten.
                 File.Move(current, backup, overwrite: true);

@@ -14,11 +14,13 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 
 ## Download
 
-**Quick install** (PowerShell, no admin needed). Downloads the latest release, checks its SHA-256, installs to `%LOCALAPPDATA%\Programs\WinGovernor` and adds a Start Menu shortcut. Run it again to reinstall; after that, the app updates itself from the download button in its title bar.
+**Quick install.** Open 64-bit PowerShell with **Run as administrator** and accept the Windows prompt. The installer downloads the latest release, checks its SHA-256, and installs to the administrator-protected `%ProgramFiles%\WinGovernor` folder.
 
 ```powershell
 irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
 ```
+
+Run the same command to migrate an older installation. It replaces your WinGovernor Start Menu shortcut and repoints an existing startup task to the new path. Your settings stay in place. You can update the new installation from the download button in the app's title bar.
 
 Or download the exe directly:
 
@@ -61,7 +63,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Auto-tamer**, on by default, puts hogs in EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED`) at Idle priority. A single background app counts as a hog at about 2.5 CPU threads (never below 12% of the whole CPU), or any background app once total load reaches 75%.
 
 ### 4. Startup and registry tweaks
-- **Auto-start.** A scheduled task starts WinGovernor at logon with highest privileges. It starts hidden in the tray; the window is never shown at boot. It runs on battery too. Scheduled tasks do not appear in Task Manager's Startup apps list; look for `WinGovernor_Autostart` in Task Scheduler.
+- **Auto-start.** Install WinGovernor in Program Files before enabling **Start with Windows**. The scheduled task starts it at logon with highest privileges, hidden in the tray, and runs on battery. Look for `WinGovernor_Autostart` in Task Scheduler.
 - **Single instance.** Launching WinGovernor while it is already running brings the open window to the front instead of starting a second copy. An in-app update or a different build replaces the running copy.
 - **Tweaks.** Each one has its own switch. Only tweaks that apply to this PC are listed.
 - **Revert.** Before changing anything, WinGovernor saves the value your PC had, under `HKLM\SOFTWARE\WinGovernor`. Revert puts exactly that back. *Revert All* leaves alone any tweak that was already on before originals were saved; switching one of those off by hand asks first, because it can only use typical defaults.

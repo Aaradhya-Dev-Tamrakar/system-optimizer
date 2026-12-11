@@ -260,8 +260,7 @@ system-optimizer/
 
 Releases are not signed yet. WinGovernor plans to apply to SignPath Foundation. If it is accepted, Stable releases will be signed under this policy: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-- **Committers and reviewers:** [organization members](https://github.com/orgs/Aaradhya-Dev-Tamrakar/people). A member reviews every change proposed by anyone else.
-- **Approver:** [AaradhyaDT](https://github.com/AaradhyaDT) approves each signing request by hand.
+- **Committer, reviewer and approver:** [AaradhyaDT](https://github.com/AaradhyaDT), who maintains WinGovernor alone, reviews every change proposed by anyone else, and approves each signing request by hand.
 - **What is signed:** only Stable `WinGovernor.exe` files that GitHub Actions builds from a version tag in this repository. Nightly builds are not signed.
 - **Privacy policy:** [PRIVACY.md](PRIVACY.md).
 

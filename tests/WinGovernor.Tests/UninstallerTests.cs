@@ -31,6 +31,8 @@ public sealed class UninstallerTests : IDisposable
         Assert.Equal("2.6.1", key.GetValue("DisplayVersion"));
         Assert.Equal(4, key.GetValue("EstimatedSize"));
         Assert.Equal($"\"{Exe}\" --uninstall", key.GetValue("UninstallString"));
+        Assert.Equal($"\"{Exe}\" --uninstall --quiet", key.GetValue("QuietUninstallString"));
+        Assert.Equal("https://aaradhyadt.github.io/WinGovernor/", key.GetValue("URLInfoAbout"));
 
         key.SetValue("InstallDate", "20200101");
         Uninstaller.WriteEntry(Registry.CurrentUser, _keyPath, Exe, new Version(2, 7, 0, 12));
@@ -66,5 +68,19 @@ public sealed class UninstallerTests : IDisposable
         using (cleanup) Assert.True(cleanup.WaitForExit(20000));
         Assert.False(Directory.Exists(_dir));
         Assert.False(Listed());
+    }
+
+    [Fact]
+    public void ShortcutsToRemove_picks_only_matching_targets()
+    {
+        string other = Path.Combine(_dir, "Other.exe");
+        File.WriteAllBytes(other, new byte[128]);
+        string matchLnk = Path.Combine(_dir, "WinGovernor.lnk");
+        string otherLnk = Path.Combine(_dir, "Other.lnk");
+        ShellShortcuts.CreateOrUpdate(matchLnk, Exe, _dir);
+        ShellShortcuts.CreateOrUpdate(otherLnk, other, _dir);
+
+        var found = Uninstaller.ShortcutsToRemove([_dir, Path.Combine(_dir, "missing")], Exe).ToList();
+        Assert.Equal([matchLnk], found);
     }
 }

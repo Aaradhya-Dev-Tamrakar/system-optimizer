@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -11,8 +12,10 @@ namespace WinGovernor.Services
     internal static class Uninstaller
     {
         public const string Argument = "--uninstall";
+        public const string QuietArgument = "--quiet";
         private const string EntryPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinGovernor";
         private const string AppKeyPath = @"Software\WinGovernor";
+        private const string InfoUrl = "https://aaradhyadt.github.io/WinGovernor/";
 
         /// <summary>Adds or refreshes the entry. Runs at every launch, so installs and in-app updates both end up listed.</summary>
         public static void Register()
@@ -38,47 +41,58 @@ namespace WinGovernor.Services
             key.SetValue("InstallLocation", Path.GetDirectoryName(exe)!);
             key.SetValue("EstimatedSize", (int)(new FileInfo(exe).Length / 1024), RegistryValueKind.DWord); // KB
             key.SetValue("UninstallString", $"\"{exe}\" {Argument}");
+            key.SetValue("QuietUninstallString", $"\"{exe}\" {Argument} {QuietArgument}");
+            key.SetValue("URLInfoAbout", InfoUrl);
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             // Without this, Windows shows the date of the last refresh.
             if (key.GetValue("InstallDate") == null) key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        /// <summary>Asks everything first, then uninstalls. The caller must exit straight after, so the exe can be deleted.</summary>
-        public static void Run()
+        /// <summary>Asks everything first (unless quiet), then uninstalls. The caller must exit straight after, so the exe can be deleted.</summary>
+        public static int Run(bool quiet = false)
         {
             if (!ManagedInstall.IsManagedExecutable(Environment.ProcessPath))
             {
-                Show("This copy of WinGovernor is not installed. To remove it, delete its file.", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                if (!quiet)
+                    Show("This copy of WinGovernor is not installed. To remove it, delete its file.", MessageBoxButton.OK, MessageBoxImage.Information);
+                return 2;
             }
 
             try
             {
-                Uninstall();
+                Uninstall(quiet);
+                return 0;
             }
             catch (Exception ex)
             {
-                Show($"WinGovernor could not be fully uninstalled. You can run Uninstall again.\n\n{ex.Message}", MessageBoxButton.OK, MessageBoxImage.Error);
+                if (!quiet)
+                    Show($"WinGovernor could not be fully uninstalled. You can run Uninstall again.\n\n{ex.Message}", MessageBoxButton.OK, MessageBoxImage.Error);
+                return 1;
             }
         }
 
-        private static void Uninstall()
+        private static void Uninstall(bool quiet)
         {
-            if (Show("Uninstall WinGovernor?", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-
             var tweaks = new SystemTweakService();
             bool restore = false;
-            if (tweaks.GetTweaks().Any(t => tweaks.HasOriginals(t.Id)))
-            {
-                var answer = Show("Put back the Windows settings WinGovernor changed?\n\nChoose No to keep its tweaks.", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-                if (answer is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
-                restore = answer == MessageBoxResult.Yes;
-            }
+            var deleteData = MessageBoxResult.No;
 
-            var deleteData = Show("Also delete your WinGovernor preferences, logs and install ID?\n\nChoose No to keep them for a later reinstall.",
-                MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
-            if (deleteData is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
+            if (!quiet)
+            {
+                if (Show("Uninstall WinGovernor?", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+                if (tweaks.GetTweaks().Any(t => tweaks.HasOriginals(t.Id)))
+                {
+                    var answer = Show("Put back the Windows settings WinGovernor changed?\n\nChoose No to keep its tweaks.", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                    if (answer is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
+                    restore = answer == MessageBoxResult.Yes;
+                }
+
+                deleteData = Show("Also delete your WinGovernor preferences, logs and install ID?\n\nChoose No to keep them for a later reinstall.",
+                    MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+                if (deleteData is not (MessageBoxResult.Yes or MessageBoxResult.No)) return;
+            }
 
             App.StopStaleInstancesAndCleanBak();
             TurboBoostService.PausedServices.RestoreAll();
@@ -106,9 +120,37 @@ namespace WinGovernor.Services
                     Registry.LocalMachine.DeleteSubKeyTree(AppKeyPath, throwOnMissingSubKey: false);
             }
 
-            File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "WinGovernor.lnk"));
-            Show("WinGovernor will be removed when you close this message.", MessageBoxButton.OK, MessageBoxImage.Information);
+            string[] shortcutFolders =
+            [
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+                Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar")
+            ];
+            foreach (string shortcut in ShortcutsToRemove(shortcutFolders, ManagedInstall.ExecutablePath))
+            {
+                try { File.Delete(shortcut); }
+                catch (Exception ex) { Debug.WriteLine($"[Uninstall] Could not delete shortcut {shortcut}: {ex.Message}"); }
+            }
+
+            if (!quiet)
+                Show("WinGovernor will be removed when you close this message.", MessageBoxButton.OK, MessageBoxImage.Information);
             using var cleanup = Process.Start(CleanupCommand(ManagedInstall.ExecutablePath, $@"HKLM\{EntryPath}"));
+        }
+
+        internal static IEnumerable<string> ShortcutsToRemove(IEnumerable<string> folders, string exe)
+        {
+            foreach (string folder in folders)
+            {
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) continue;
+                foreach (string lnk in Directory.EnumerateFiles(folder, "*.lnk"))
+                {
+                    if (string.Equals(ShellShortcuts.GetTarget(lnk), exe, StringComparison.OrdinalIgnoreCase))
+                        yield return lnk;
+                }
+            }
         }
 
         /// <summary>

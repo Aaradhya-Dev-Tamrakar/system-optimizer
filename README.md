@@ -130,6 +130,20 @@ You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and 
 dotnet publish WinGovernor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o bin\Publish\win-x64
 ```
 
+### Releases
+`.github/workflows/release.yml` tests, builds and publishes the exe with its checksum.
+
+- **Nightly:** runs once a day and publishes a pre-release if `main` has changed. Its version is the last Stable version plus the number of commits since, for example `2.5.0.57`.
+- **Stable:** set `<Version>` in `WinGovernor.csproj`, merge to `main`, then push the matching tag. Do not create the release by hand; the workflow does it and would fail if one exists.
+
+```powershell
+git tag v2.6.0 origin/main
+```
+
+```powershell
+git push origin v2.6.0
+```
+
 ### Headless service debloat
 > Unlike the app, this script does not save your original settings, so it cannot be undone automatically. Use the app's tweaks instead unless you know you want it.
 
@@ -172,7 +186,7 @@ system-optimizer/
 │   ├── HungProcessWatchdogService.cs # IsHungAppWindow polling and events
 │   ├── PowerPlanService.cs       # Power plan list and switch
 │   ├── TelemetryService.cs       # Opt-in, consent-gated event queue and sender
-│   ├── UpdateService.cs          # GitHub Releases check, SHA-256 verified self-update
+│   ├── UpdateService.cs          # Stable and nightly release check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
 ├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView
 ├── telemetry/                    # Google Apps Script receiver and its setup guide
@@ -181,9 +195,10 @@ system-optimizer/
 ├── optimize-services.ps1         # Headless service debloat
 ├── SYSTEM_OPTIMIZATION_LOG.md    # Audit and tuning log
 ├── scripts/verify.py             # CI verification gate
+├── scripts/release-plan.sh       # Picks the version the release workflow publishes
 ├── tests/WinGovernor.Tests/      # xUnit tests: `dotnet test tests/WinGovernor.Tests`
 ├── sync.bat / sync.ps1           # Build check, secret scan, commit and push
-└── .github/                      # CI workflow, issue and PR templates
+└── .github/                      # CI and release workflows, issue and PR templates
 ```
 
 ---

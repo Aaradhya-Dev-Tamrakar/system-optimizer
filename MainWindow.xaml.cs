@@ -52,7 +52,7 @@ namespace WinGovernor
                 RootGrid.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
             };
 
-            TxtVersion.Text = $"v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
+            TxtVersion.Text = $"v{TelemetryService.AppVersion()}";
 
             // Initialize Services
             _ramOptimizer = new RamOptimizerService();
@@ -543,29 +543,30 @@ namespace WinGovernor
             BtnUpdate.IsEnabled = false;
             try
             {
-                var update = await UpdateService.CheckAsync();
+                var update = await UpdateService.CheckAsync(TelemetryService.Current.Insider);
                 if (update == null)
                 {
-                    if (interactive) ShowNotification($"You're on the latest version (v{UpdateService.CurrentVersion}).");
+                    if (interactive) ShowNotification($"You're on the latest version (v{TelemetryService.AppVersion()}).");
                     return;
                 }
+                string version = UpdateService.Display(update.Version);
                 if (!interactive)
                 {
-                    ShowNotification($"Update v{update.Version} is available. Click the download button to install.");
+                    ShowNotification($"Update v{version} is available. Click the download button to install.");
                     return;
                 }
 
                 var answer = MessageBox.Show(this,
-                    $"WinGovernor v{update.Version} is available (you have v{UpdateService.CurrentVersion}).\n\nDownload it and restart now?",
+                    $"WinGovernor v{version} is available (you have v{TelemetryService.AppVersion()}).\n\nDownload it and restart now?",
                     "Update available", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes) return;
 
-                ShowNotification($"Downloading v{update.Version}...");
+                ShowNotification($"Downloading v{version}...");
                 _toastTimer.Stop();
                 // Progress<T> reports on the UI thread; update the text in place so the toast doesn't re-fade each tick.
                 await UpdateService.InstallAsync(update, new Progress<int>(pct =>
                 {
-                    TxtNotification.Text = pct >= 0 ? $"Downloading v{update.Version}... {pct}%" : $"Downloading v{update.Version}...";
+                    TxtNotification.Text = pct >= 0 ? $"Downloading v{version}... {pct}%" : $"Downloading v{version}...";
                     // On a slow connection 1% can take longer than a toast lasts, so keep it up until the download ends.
                     _toastTimer.Stop();
                     ToastBanner.BeginAnimation(OpacityProperty, null);

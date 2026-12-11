@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace WinGovernor.Services
 {
@@ -32,32 +33,46 @@ namespace WinGovernor.Services
         }
 
         public static Version CurrentVersion =>
-            Assembly.GetExecutingAssembly().GetName().Version is { } v ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0)) : new Version(0, 0, 0);
+            Assembly.GetExecutingAssembly().GetName().Version is { } v ? FourParts(v) : new Version(0, 0, 0, 0);
 
-        /// <summary>Returns the latest release if it is newer than this build and ships its checksum; otherwise null.</summary>
-        public static async Task<UpdateInfo?> CheckAsync()
+        /// <summary>Returns the newest release for the channel if it is newer than this build and ships its checksum; otherwise null.</summary>
+        public static Task<UpdateInfo?> CheckAsync(bool insider) => CheckAsync(Http, CurrentVersion, insider);
+
+        internal static async Task<UpdateInfo?> CheckAsync(HttpClient http, Version current, bool insider)
         {
-            using var page = await Http.GetAsync($"{RepoUrl}/releases/latest", HttpCompletionOption.ResponseHeadersRead);
+            using var page = await http.GetAsync($"{RepoUrl}/releases/latest", HttpCompletionOption.ResponseHeadersRead);
             page.EnsureSuccessStatusCode();
-            string? tag = page.RequestMessage?.RequestUri?.Segments[^1];
+            var tags = new List<string?> { page.RequestMessage?.RequestUri?.Segments[^1] };
 
-            var latest = ParseTag(tag);
-            if (latest == null || latest <= CurrentVersion) return null;
+            // /releases/latest never points at a pre-release; the feed lists the ten newest releases of both kinds.
+            if (insider)
+            {
+                XNamespace atom = "http://www.w3.org/2005/Atom";
+                var feed = XDocument.Parse(await http.GetStringAsync($"{RepoUrl}/releases.atom"));
+                tags.AddRange(feed.Descendants(atom + "entry").Select(e => e.Element(atom + "id")?.Value.Split('/')[^1]));
+            }
 
-            string download = $"{RepoUrl}/releases/download/{tag}";
-            string shaUrl = $"{download}/{ShaAsset}";
+            foreach (var (tag, version) in tags.Select(t => (t, Version: ParseTag(t))).Where(r => r.Version > current).OrderByDescending(r => r.Version))
+            {
+                string download = $"{RepoUrl}/releases/download/{tag}";
+                string shaUrl = $"{download}/{ShaAsset}";
 
-            // A release without a checksum is never installed.
-            using var sha = await Http.SendAsync(new HttpRequestMessage(HttpMethod.Head, shaUrl));
-            return sha.IsSuccessStatusCode ? new UpdateInfo(latest, $"{download}/{ExeAsset}", shaUrl) : null;
+                // A release without a checksum is never installed.
+                using var sha = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, shaUrl));
+                if (sha.IsSuccessStatusCode) return new UpdateInfo(version!, $"{download}/{ExeAsset}", shaUrl);
+            }
+            return null;
         }
 
-        /// <summary>"v2.1.0" or "2.1" -> Version(2,1,0); anything else -> null.</summary>
-        public static Version? ParseTag(string? tag)
-        {
-            if (string.IsNullOrWhiteSpace(tag) || !Version.TryParse(tag.Trim().TrimStart('v', 'V'), out var v)) return null;
-            return new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
-        }
+        /// <summary>"v2.1.0" or "2.1" -> 2.1.0.0, "v2.1.0.57" -> 2.1.0.57; anything else -> null.</summary>
+        public static Version? ParseTag(string? tag) =>
+            !string.IsNullOrWhiteSpace(tag) && Version.TryParse(tag.Trim().TrimStart('v', 'V'), out var v) ? FourParts(v) : null;
+
+        // Version treats a missing part as lower than 0, so 2.1.0 and 2.1.0.0 would not be equal.
+        private static Version FourParts(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0));
+
+        /// <summary>Stable reads "2.1.0"; a nightly keeps its fourth number, "2.1.0.57".</summary>
+        public static string Display(Version v) => v.ToString(v.Revision > 0 ? 4 : 3);
 
         /// <summary>Downloads and verifies the update, swaps it with the running exe and starts it. The caller must then shut down.</summary>
         public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null)

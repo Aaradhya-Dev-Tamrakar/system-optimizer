@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  schedule:
+    - cron: "30 19 * * *" # 01:15 in Nepal
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Decide what to publish
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      base: ${{ steps.plan.outputs.base }}
+      nightly: ${{ steps.plan.outputs.nightly }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Plan the release
+        id: plan
+        shell: bash # fails the step if the script fails, despite the pipe
+        run: bash scripts/release-plan.sh | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: Test and build
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Verify
+        run: python scripts/verify.py
+
+      - name: Run tests
+        run: dotnet test tests/WinGovernor.Tests -c Release
+
+      - name: Build the release exe and its checksum
+        shell: cmd
+        env:
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: call .\Publish-Release.bat -p:Version=%RELEASE_VERSION% < nul
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinGovernor
+          path: |
+            bin/Publish/win-x64/WinGovernor.exe
+            bin/Publish/win-x64/WinGovernor.exe.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only this job can write to the repository, and it runs none of the code it publishes.
+  publish:
+    name: Publish
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: WinGovernor
+
+      - name: Check the checksum
+        run: echo "$(cat WinGovernor.exe.sha256)  WinGovernor.exe" | sha256sum --check
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BASE: ${{ needs.plan.outputs.base }}
+          NIGHTLY: ${{ needs.plan.outputs.nightly }}
+        run: |
+          if [ "$NIGHTLY" = true ]; then
+            options=(--title "v$VERSION (nightly)" --prerelease --latest=false --target "$GITHUB_SHA")
+          else
+            options=(--title "v$VERSION" --latest --verify-tag)
+          fi
+          gh release create "v$VERSION" WinGovernor.exe WinGovernor.exe.sha256 \
+            --generate-notes --notes-start-tag "$BASE" "${options[@]}"

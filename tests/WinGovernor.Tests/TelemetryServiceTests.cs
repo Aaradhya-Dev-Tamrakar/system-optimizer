@@ -118,6 +118,24 @@ public sealed class TelemetryServiceTests : IDisposable
     }
 
     [Fact]
+    public void Insider_needs_sharing_and_ends_with_it()
+    {
+        var t = Create();
+        t.SetInsider(true);
+        Assert.False(t.Insider);
+
+        t.SetConsent(true, false);
+        Assert.False(t.Insider); // sharing alone does not join
+        t.SetInsider(true);
+        Assert.True(t.Insider);
+
+        t.SetConsent(false, false);
+        Assert.False(t.Insider);
+        t.SetConsent(true, false);
+        Assert.False(t.Insider); // sharing again does not rejoin
+    }
+
+    [Fact]
     public void Queue_is_capped()
     {
         var t = Create();

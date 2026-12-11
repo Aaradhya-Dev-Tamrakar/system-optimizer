@@ -105,7 +105,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Power plans** are switched separately from boosts: Balanced, High Performance or Ultimate Performance in one click.
 
 ### Privacy and feedback
-The **Feedback & Privacy** tab (`Ctrl+4`) has a form for bugs and ideas, with no account needed. Otherwise WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the same tab to change your choices or see the data waiting to be sent.
+The **Feedback & Privacy** tab (`Ctrl+4`) has a form for bugs and ideas, with no account needed. If WinGovernor crashes, the form opens filled in the next time you open the window, and nothing is sent until you press **Send**. Otherwise WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the same tab to change your choices or see the data waiting to be sent.
 
 Settings such as auto-purge, auto-tamer and the watchdog are saved under `HKCU\Software\WinGovernor` and kept across reboots.
 
@@ -192,6 +192,7 @@ system-optimizer/
 │   ├── HungProcessWatchdogService.cs # IsHungAppWindow polling and events
 │   ├── PowerPlanService.cs       # Power plan list and switch
 │   ├── TelemetryService.cs       # Opt-in, consent-gated event queue and sender
+│   ├── PendingCrash.cs           # Last crash, kept locally until the feedback form offers it
 │   ├── UpdateService.cs          # Stable and nightly release check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
 ├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView, InsiderJoinView

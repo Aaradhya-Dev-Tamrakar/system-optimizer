@@ -34,13 +34,13 @@ Or download the exe directly:
 ### 1. RAM purge
 WinGovernor calls the NT memory manager directly:
 
-- **Working-set trim.** Calls `EmptyWorkingSet` / `SetProcessWorkingSetSize(-1, -1)` on user and background processes. Protected system processes are skipped; the list lives in `Native/SystemProcessAllowlist.cs`.
+- **Working-set trim.** Calls `EmptyWorkingSet` on user and background processes. Protected system processes are skipped; the list lives in `Native/SystemProcessAllowlist.cs`.
 - **Standby-list purge.** Calls `NtSetSystemInformation(SystemMemoryListInformation)` with `MemoryPurgeStandbyList` and `MemoryPurgeLowPriorityStandbyList`.
 - **System working-set purge.** Sends `MemoryEmptyWorkingSets`.
-- **Auto-purge watchdog.** On by default. Every 15 s it checks memory and purges quietly when any of these is true, all measured against total RAM:
-  - in-use RAM reaches 85%;
-  - standby cache reaches 20% of RAM (3.2 GB on a 16 GB machine);
-  - free RAM falls below 5% while standby still holds at least 5% (catches low-RAM machines where the cache never gets big but free memory runs out).
+- **Auto-purge watchdog.** On by default. Every 15 s it checks the following shares of total RAM:
+  - At 85% in use, it trims working sets and purges the standby cache.
+  - Below 85% in use, it purges only the standby cache if standby reaches 20%, or if free RAM falls below 5% and standby holds at least 5%. These triggers require a valid standby reading.
+  - Manual deep cleanup still trims working sets and purges the standby cache.
 
 ### 2. Turbo Boost profiles
 Each profile pauses a set of services and ends a set of processes. Turning the boost off restarts every service it paused and puts back any process priority it changed. Services also come back if you exit or update during a boost, and on the next launch after a crash. Power plans are left alone (see section 6).

@@ -42,8 +42,13 @@ namespace WinGovernor
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
                 ReportCrash(args.Exception, "task");
 
-            // Always prefer the newest build of this app over a stale binary (e.g. an old autostart target).
-            if (TryRelaunchNewestBuild(e.Args))
+            // Source-tree discovery and execution are developer tools.
+#if DEBUG
+            bool allowSourceRebuild = true;
+#else
+            bool allowSourceRebuild = e.Args.Contains("--enable-source-rebuild", StringComparer.OrdinalIgnoreCase);
+#endif
+            if (allowSourceRebuild && TryRelaunchNewestBuild(e.Args))
             {
                 Environment.Exit(0);
                 return;
@@ -60,17 +65,6 @@ namespace WinGovernor
             // A crash, or an update that replaced the old copy mid-boost, can leave services paused.
             System.Threading.Tasks.Task.Run(() => Services.TurboBoostService.PausedServices.RestoreAll());
             Services.ThemeService.Initialize();
-
-            // Auto-rebuild is only enabled if explicitly requested via --enable-source-rebuild or in DEBUG builds
-            // This prevents arbitrary code execution vulnerabilities when running elevated in production.
-            bool allowSourceRebuild = false;
-#if DEBUG
-            allowSourceRebuild = true;
-#endif
-            if (e.Args.Contains("--enable-source-rebuild", StringComparer.OrdinalIgnoreCase))
-            {
-                allowSourceRebuild = true;
-            }
 
             if (allowSourceRebuild)
             {

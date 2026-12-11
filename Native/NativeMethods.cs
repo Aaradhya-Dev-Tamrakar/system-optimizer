@@ -132,6 +132,10 @@ namespace WinGovernor.Native
         public static extern bool GetSystemTimes(out FILETIME lpIdleTime, out FILETIME lpKernelTime, out FILETIME lpUserTime);
 
         [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetProcessTimes(IntPtr hProcess, out FILETIME creationTime, out FILETIME exitTime,
+            out FILETIME kernelTime, out FILETIME userTime);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
         public static extern IntPtr OpenProcess(uint processAccess, bool bInheritHandle, int processId);
 
         [DllImport("kernel32.dll", SetLastError = true)]
@@ -290,13 +294,21 @@ namespace WinGovernor.Native
             }
         }
 
-        public static bool TameProcess(int pid)
+        public static bool TameProcess(int pid) => TameProcess(pid, null);
+
+        internal static bool TameProcess(int pid, long? expectedCreationTime)
         {
             if (pid <= 4) return false;
             IntPtr hProc = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (hProc == IntPtr.Zero) return false;
             try
             {
+                // A PID can be reassigned between sampling and opening the process.
+                if (expectedCreationTime is long expected &&
+                    (!GetProcessTimes(hProc, out var creationTime, out _, out _, out _) ||
+                     creationTime.ToUlong() != (ulong)expected))
+                    return false;
+
                 // 1. Lower Priority to Idle
                 SetPriorityClass(hProc, IDLE_PRIORITY_CLASS);
 

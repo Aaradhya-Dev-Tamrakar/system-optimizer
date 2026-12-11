@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using WinGovernor.Models;
 using WinGovernor.Native;
 
 namespace WinGovernor.Services
@@ -31,8 +30,12 @@ namespace WinGovernor.Services
 
     public class CpuOptimizerService : IDisposable
     {
-        private readonly Timer? _watchdogTimer;
-        private readonly Dictionary<int, (TimeSpan CpuTime, DateTime SampleTime)> _procHistory = new();
+        private const int WatchdogIntervalMs = 5000;
+        private readonly object _watchdogGate = new();
+        private readonly Timer _watchdogTimer;
+        private bool _disposed;
+        private Dictionary<int, (long CreationTime, long CpuTicks)> _procHistory = new();
+        private (ulong IdleTicks, ulong TotalTicks)? _lastWatchdogSystemTimes;
         private ulong _lastSysIdle;
         private ulong _lastSysKernel;
         private ulong _lastSysUser;
@@ -82,21 +85,27 @@ namespace WinGovernor.Services
             NativeMethods.SetIncreasePrivilege(NativeMethods.SE_PROFILE_SINGLE_PROCESS_NAME);
             NativeMethods.SetIncreasePrivilege(NativeMethods.SE_INCREASE_QUOTA_NAME);
 
-            // Watchdog tick runs every 5 seconds
-            _watchdogTimer = new Timer(WatchdogTick, null, 5000, 5000);
+            // Arm a one-shot timer so a slow scan cannot queue an overlapping tick.
+            _watchdogTimer = new Timer(WatchdogTick, null, WatchdogIntervalMs, Timeout.Infinite);
         }
 
         private void WatchdogTick(object? state)
         {
-            if (!AutoTameEnabled) return;
-
-            // Pause timer to prevent reentrancy during scan
-            _watchdogTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+            lock (_watchdogGate)
+            {
+                if (_disposed) return;
+            }
 
             try
             {
-                double overallCpu = GetSystemCpuUsage();
-                var hogs = SampleProcessesCpu(150);
+                if (!AutoTameEnabled)
+                {
+                    _procHistory.Clear();
+                    _lastWatchdogSystemTimes = null;
+                    return;
+                }
+
+                var hogs = SampleWatchdogCpu(out double overallCpu);
 
                 int fgPid = NativeMethods.GetForegroundProcessId();
                 int currentPid = Environment.ProcessId;
@@ -113,7 +122,7 @@ namespace WinGovernor.Services
 
                 if (actionableHogs.Count > 0)
                 {
-                    var result = CleanSpecificHogs(actionableHogs);
+                    var result = CleanSpecificHogs(actionableHogs, watchdog: true);
                     if (result.TamedCount > 0)
                     {
                         OnCpuAutoTamed?.Invoke(result);
@@ -126,12 +135,76 @@ namespace WinGovernor.Services
             }
             finally
             {
-                try
+                lock (_watchdogGate)
                 {
-                    _watchdogTimer?.Change(5000, 5000);
+                    if (!_disposed)
+                        _watchdogTimer.Change(WatchdogIntervalMs, Timeout.Infinite);
                 }
-                catch { }
             }
+        }
+
+        private List<CpuHogItem> SampleWatchdogCpu(out double overallCpu)
+        {
+            overallCpu = 0.0;
+            var hogs = new List<CpuHogItem>();
+            if (!NativeMethods.GetSystemTimes(out var idleTime, out var kernelTime, out var userTime))
+            {
+                _procHistory.Clear();
+                _lastWatchdogSystemTimes = null;
+                return hogs;
+            }
+
+            ulong totalTicks = kernelTime.ToUlong() + userTime.ToUlong();
+            ulong idleTicks = idleTime.ToUlong();
+            ulong totalDelta = 0;
+            if (_lastWatchdogSystemTimes is { } previous && totalTicks > previous.TotalTicks &&
+                idleTicks >= previous.IdleTicks)
+            {
+                ulong elapsed = totalTicks - previous.TotalTicks;
+                ulong idleDelta = idleTicks - previous.IdleTicks;
+                if (idleDelta <= elapsed)
+                {
+                    totalDelta = elapsed;
+                    overallCpu = (double)(totalDelta - idleDelta) / totalDelta * 100.0;
+                }
+            }
+
+            var processes = Process.GetProcesses();
+            var currentHistory = new Dictionary<int, (long CreationTime, long CpuTicks)>(processes.Length);
+            foreach (var process in processes)
+            {
+                using (process)
+                {
+                    try
+                    {
+                        int pid = process.Id;
+                        long creationTime = process.StartTime.ToFileTimeUtc();
+                        long cpuTicks = process.TotalProcessorTime.Ticks;
+                        currentHistory[pid] = (creationTime, cpuTicks);
+                        if (totalDelta > 0 && _procHistory.TryGetValue(pid, out var prior) &&
+                            prior.CreationTime == creationTime && cpuTicks > prior.CpuTicks)
+                        {
+                            double percent = (double)(cpuTicks - prior.CpuTicks) / totalDelta * 100.0;
+                            hogs.Add(new CpuHogItem
+                            {
+                                Pid = pid,
+                                Name = process.ProcessName,
+                                CpuPercent = Math.Round(Math.Clamp(percent, 0.0, 100.0), 1),
+                                Priority = process.PriorityClass.ToString()
+                            });
+                        }
+                    }
+                    catch
+                    {
+                        // A process can exit or deny access while being sampled.
+                    }
+                }
+            }
+
+            // Replacing the snapshot drops exited or inaccessible processes.
+            _procHistory = currentHistory;
+            _lastWatchdogSystemTimes = (idleTicks, totalTicks);
+            return hogs;
         }
 
         public double GetSystemCpuUsage()
@@ -210,14 +283,27 @@ namespace WinGovernor.Services
             return result;
         }
 
-        private CpuCleanResult CleanSpecificHogs(List<CpuHogItem> hogs)
+        private CpuCleanResult CleanSpecificHogs(List<CpuHogItem> hogs, bool watchdog = false)
         {
             var result = new CpuCleanResult();
             double freedCpu = 0.0;
 
             foreach (var hog in hogs)
             {
-                if (NativeMethods.TameProcess(hog.Pid))
+                bool tamed;
+                if (watchdog)
+                {
+                    lock (_watchdogGate)
+                    {
+                        if (_disposed) break;
+                        tamed = NativeMethods.TameProcess(hog.Pid, _procHistory[hog.Pid].CreationTime);
+                    }
+                }
+                else
+                {
+                    tamed = NativeMethods.TameProcess(hog.Pid);
+                }
+                if (tamed)
                 {
                     result.TamedCount++;
                     result.TamedProcesses.Add($"{hog.Name} ({hog.CpuPercent:F0}%)");
@@ -303,7 +389,12 @@ namespace WinGovernor.Services
 
         public void Dispose()
         {
-            _watchdogTimer?.Dispose();
+            lock (_watchdogGate)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                _watchdogTimer.Dispose();
+            }
         }
     }
 }

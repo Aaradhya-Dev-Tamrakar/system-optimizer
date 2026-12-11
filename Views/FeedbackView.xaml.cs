@@ -13,6 +13,7 @@ namespace WinGovernor.Views
         private bool _loading;
 
         public event System.Action<string>? OnStatusNotification;
+        public event System.Action? OnJoinInsiderRequested;
 
         public FeedbackView()
         {
@@ -29,16 +30,37 @@ namespace WinGovernor.Views
             ToggleNames.IsEnabled = t.Enabled;
             TxtInstallId.Text = t.InstallId ?? "(none: telemetry is off)";
             TxtPending.Visibility = Visibility.Collapsed;
+
+            TxtChannel.Text = t.Insider ? "Update channel: Insider" : "Update channel: Stable";
+            TxtChannelInfo.Text = t.Insider
+                ? "You are offered nightly builds as well as Stable releases. Turning off health and usage sharing returns you to Stable."
+                : UpdateService.CurrentVersion.Revision > 0
+                    ? $"You keep nightly build v{TelemetryService.AppVersion()} until the next Stable release replaces it."
+                    : "You are offered finished releases only. Insiders get nightly builds, with new features first and more bugs.";
+            BtnChannel.Content = t.Insider ? "Return to Stable" : "Join Insider...";
             _loading = false;
         }
 
         private void Toggle_Changed(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
             if (_loading) return;
-            bool health = ToggleHealth.IsChecked;
+            bool health = ToggleHealth.IsChecked, leavesInsider = !health && TelemetryService.Current.Insider;
             TelemetryService.Current.SetConsent(health, health && ToggleNames.IsChecked);
             Load();
-            OnStatusNotification?.Invoke(health ? "Sharing is on." : "Sharing is off. Anything waiting to be sent was deleted.");
+            OnStatusNotification?.Invoke(health ? "Sharing is on." : "Sharing is off. Anything waiting to be sent was deleted."
+                + (leavesInsider ? " You are back on the Stable channel." : ""));
+        }
+
+        private void BtnChannel_Click(object sender, RoutedEventArgs e)
+        {
+            if (!TelemetryService.Current.Insider)
+            {
+                OnJoinInsiderRequested?.Invoke();
+                return;
+            }
+            TelemetryService.Current.SetInsider(false);
+            Load();
+            OnStatusNotification?.Invoke("You are back on the Stable channel. Sharing is still on.");
         }
 
         private void TxtMessage_TextChanged(object sender, TextChangedEventArgs e) =>
@@ -71,7 +93,14 @@ namespace WinGovernor.Views
 
         private void BtnCopyId_Click(object sender, RoutedEventArgs e)
         {
-            if (TelemetryService.Current.InstallId is { } id) Clipboard.SetText(id);
+            if (TelemetryService.Current.InstallId is { } id) Copy(id);
+        }
+
+        /// <summary>False if another program is holding the clipboard.</summary>
+        internal static bool Copy(string text)
+        {
+            try { Clipboard.SetText(text); return true; }
+            catch (System.Runtime.InteropServices.COMException) { return false; }
         }
 
         private void BtnShow_Click(object sender, RoutedEventArgs e)
@@ -86,7 +115,9 @@ namespace WinGovernor.Views
             TxtPending.Visibility = Visibility.Visible;
         }
 
-        private void BtnPolicy_Click(object sender, RoutedEventArgs e) =>
+        private void BtnPolicy_Click(object sender, RoutedEventArgs e) => OpenPolicy();
+
+        internal static void OpenPolicy() =>
             Process.Start(new ProcessStartInfo(PolicyUrl) { UseShellExecute = true });
     }
 }

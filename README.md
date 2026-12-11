@@ -27,6 +27,12 @@ Or download the exe directly:
 - Release notes: [v2.5.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.5.0)
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
 
+### Insider channel
+To try new features early, choose **Join Insider** under **Feedback & Privacy** (`Ctrl+4`). You are then offered nightly builds as well as Stable releases, and you still choose when to install each one. Joining requires sharing health and usage data ([what that includes](PRIVACY.md)); sharing app names stays optional.
+
+- **Leave:** choose **Return to Stable**, or turn sharing off. You keep your current build until the next Stable release replaces it.
+- **If a nightly will not start:** open PowerShell as administrator and run the install command above. It puts the latest Stable version back. Then choose **Return to Stable** in the app, or it will offer the nightly again.
+
 ---
 
 ## Features
@@ -188,7 +194,7 @@ system-optimizer/
 │   ├── TelemetryService.cs       # Opt-in, consent-gated event queue and sender
 │   ├── UpdateService.cs          # Stable and nightly release check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
-├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView
+├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView, InsiderJoinView
 ├── telemetry/                    # Google Apps Script receiver and its setup guide
 ├── Run.bat / Publish-Release.bat # Build-and-launch / release publisher
 ├── Run-Optimization.bat          # Admin launcher for optimize-services.ps1

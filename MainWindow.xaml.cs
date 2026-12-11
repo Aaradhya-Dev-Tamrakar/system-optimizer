@@ -68,6 +68,7 @@ namespace WinGovernor
             _hungLogView = new HungLogView(_hungWatchdog);
             _feedbackView = new FeedbackView();
             _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
+            _feedbackView.OnJoinInsiderRequested += InsiderOverlay.Open;
             IsVisibleChanged += (s, e) => AskConsentIfNeeded();
 
             // Connect notifications
@@ -311,8 +312,14 @@ namespace WinGovernor
             ShowNotification(health ? "Thanks. Sharing is on." : "Nothing will be shared.");
         }
 
-        private void LnkPolicy_Click(object sender, RoutedEventArgs e) =>
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(FeedbackView.PolicyUrl) { UseShellExecute = true });
+        private void InsiderOverlay_Joined()
+        {
+            _feedbackView.Load();
+            ShowNotification("You are on the Insider channel. Nightly builds are offered as updates.");
+            _ = CheckForUpdatesAsync(interactive: false);
+        }
+
+        private void LnkPolicy_Click(object sender, RoutedEventArgs e) => FeedbackView.OpenPolicy();
 
         private void ChkStartWithWindows_Changed(object sender, RoutedEventArgs e)
         {

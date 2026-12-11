@@ -174,6 +174,33 @@ git tag v2.6.1 origin/main
 git push origin v2.6.1
 ```
 
+### Read-only diagnostics CLI and MCP
+
+Build the separate Windows console app with the .NET SDK. It runs as the
+current user and can sample memory with the desktop app closed.
+
+```powershell
+dotnet build tools/WinGovernor.Diagnostics -c Release
+$exe = (Resolve-Path tools/WinGovernor.Diagnostics/bin/Release/net8.0-windows/WinGovernor.Diagnostics.exe).Path
+& $exe memory --json
+& $exe hangs --limit 10 --json
+```
+
+Memory sizes are in bytes. Unavailable counters are `null`, and the result
+reports `ok`, `partial`, or `unavailable`. Hang history reports `missing`
+when the current user has no watchdog log, `unavailable` on a read failure, and
+`partial` if malformed recent entries were skipped. The default limit is 10,
+with an accepted range of 1–100. Results contain the latest logged update per
+episode and describe recorded history. An episode without an end event may
+no longer be active. Executable paths are omitted.
+
+For an MCP client, set the local stdio command to the absolute path of
+`WinGovernor.Diagnostics.exe` and pass `mcp` as its only argument. On Windows,
+clients using JSON configuration require doubled backslashes in that path.
+The server exposes `get_memory_status` and `list_recent_hangs`, with the same
+structured results as the CLI. It uses stdout for the protocol and exits when
+the client closes stdin.
+
 ### Headless service debloat
 > Unlike the app, this script does not save your original settings, so it cannot be undone automatically. Use the app's tweaks instead unless you know you want it.
 

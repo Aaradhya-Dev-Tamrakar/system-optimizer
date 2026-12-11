@@ -6,7 +6,7 @@ Safely sync the WinGovernor repository, verify build, detect secrets, and commit
 Automated synchronization workflow for system-optimizer (WinGovernor):
 1. Verifies Git repository and active branch.
 2. Pulls remote updates with --rebase and --autostash if remote origin exists.
-3. Optionally verifies project build via dotnet build --nologo.
+3. Optionally builds the app and runs the .NET test suite via dotnet test.
 4. Stages changes with git add -A.
 5. Scans staged changes for accidental credentials, keys, or sensitive tokens.
 6. Auto-generates conventional commit messages (feat/fix/refactor/docs/chore) with component scope and churn metrics.
@@ -20,7 +20,7 @@ If omitted, an intelligent conventional commit message is auto-generated.
 Safely pull remote changes with --rebase --autostash without committing or pushing.
 
 .PARAMETER SkipBuild
-Bypasses dotnet build verification gate.
+Bypasses the .NET build and test verification gate.
 
 .PARAMETER NoPush
 Stages and commits changes locally without pushing to remote origin.
@@ -267,10 +267,9 @@ try {
         exit 0
     }
 
-    # 2. Build verification gate
-    $csprojFile = Join-Path $RepoPath "WinGovernor.csproj"
-    if ((-not $SkipBuild) -and (Test-Path $csprojFile) -and (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        Write-Status -Message "Running build verification via dotnet build..."
+    # 2. .NET build and test verification gate
+    if (-not $SkipBuild) {
+        Write-Status -Message "Building and running the WinGovernor .NET tests..."
         $relDir = Join-Path $RepoPath "bin\Release\net8.0-windows"
         if (Test-Path $relDir) {
             Get-ChildItem -Path $relDir -Filter "*.bak" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
@@ -279,12 +278,13 @@ try {
                 if (Test-Path $fp) { Rename-Item -Path $fp -NewName "$f.bak" -Force -ErrorAction SilentlyContinue }
             }
         }
-        $buildOutput = & dotnet build $csprojFile --nologo -c Release 2>&1
+        $testOutput = & dotnet test tests/WinGovernor.Tests --nologo -c Release 2>&1
         if ($LASTEXITCODE -ne 0) {
-            Write-Error "Build verification failed. Commit aborted to prevent pushing broken code:`n$buildOutput"
+            Write-Error ".NET verification failed. Commit aborted:`n$testOutput"
             exit 1
         }
-        Write-Success -Message "Build verification passed cleanly."
+        $testOutput | Write-Host
+        Write-Success -Message ".NET verification passed."
     }
 
     # 3. WhatIf preview

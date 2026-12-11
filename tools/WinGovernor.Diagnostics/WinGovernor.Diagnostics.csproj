@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.9" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+    <Compile Include="../../Native/MemoryStatusReader.cs" Link="MemoryStatusReader.cs" />
+    <Compile Include="../../Native/StandbyMemoryCounters.cs" Link="StandbyMemoryCounters.cs" />
+    <Compile Include="../../Models/MemoryMetrics.cs" Link="MemoryMetrics.cs" />
+    <Compile Include="../../Services/HangLogLocation.cs" Link="HangLogLocation.cs" />
+  </ItemGroup>
+</Project>

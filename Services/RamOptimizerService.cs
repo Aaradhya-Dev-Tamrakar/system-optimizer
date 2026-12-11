@@ -146,36 +146,7 @@ namespace WinGovernor.Services
             }
         }
 
-        public MemoryMetrics GetMemoryMetrics()
-        {
-            var metrics = new MemoryMetrics { StandbyBytes = StandbyMemoryCounters.ReadBytes() };
-
-            var memStatus = new NativeMethods.MEMORYSTATUSEX();
-            memStatus.dwLength = (uint)Marshal.SizeOf(typeof(NativeMethods.MEMORYSTATUSEX));
-
-            if (NativeMethods.GlobalMemoryStatusEx(ref memStatus))
-            {
-                metrics.TotalPhysicalBytes = memStatus.ullTotalPhys;
-                metrics.AvailableBytes = memStatus.ullAvailPhys;
-            }
-
-            var perfInfo = new NativeMethods.PERFORMANCE_INFORMATION();
-            perfInfo.cb = (uint)Marshal.SizeOf(typeof(NativeMethods.PERFORMANCE_INFORMATION));
-
-            if (NativeMethods.GetPerformanceInfo(out perfInfo, perfInfo.cb))
-            {
-                ulong pageSize = (ulong)perfInfo.PageSize;
-                metrics.CommitTotalBytes = (ulong)perfInfo.CommitTotal * pageSize;
-                metrics.CommitLimitBytes = (ulong)perfInfo.CommitLimit * pageSize;
-                metrics.PagedPoolBytes = (ulong)perfInfo.KernelPaged * pageSize;
-                metrics.NonPagedPoolBytes = (ulong)perfInfo.KernelNonpaged * pageSize;
-                metrics.ProcessCount = perfInfo.ProcessCount;
-                metrics.ThreadCount = perfInfo.ThreadCount;
-                metrics.HandleCount = perfInfo.HandleCount;
-            }
-
-            return metrics;
-        }
+        public MemoryMetrics GetMemoryMetrics() => MemoryStatusReader.Read();
 
         public bool PurgeStandbyList()
         {

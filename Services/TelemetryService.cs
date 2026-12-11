@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -57,6 +56,8 @@ namespace WinGovernor.Services
         public bool HasAnswered => GetInt("TelemetryConsentVersion") >= ConsentVersion;
         public bool Enabled => HasAnswered && GetInt("TelemetryEnabled") == 1;
         public bool ShareAppNames => Enabled && GetInt("TelemetryAppNames") == 1;
+        /// <summary>Insiders are offered nightly builds. Needs sharing, so turning sharing off returns to Stable.</summary>
+        public bool Insider => Enabled && GetInt("InsiderChannel") == 1;
         public string? InstallId => GetString("TelemetryInstallId");
 
         /// <summary>Records the user's choice. Turning telemetry off deletes the queue, the counts and the install ID.</summary>
@@ -70,6 +71,7 @@ namespace WinGovernor.Services
 
                 if (!enabled)
                 {
+                    SetInt("InsiderChannel", 0); // turning sharing on again must not rejoin by itself
                     using var key = _root.OpenSubKey(_key, writable: true);
                     key?.DeleteValue("TelemetryInstallId", throwOnMissingValue: false);
                     key?.DeleteValue("TelemetryDeviceVersion", throwOnMissingValue: false);
@@ -81,6 +83,9 @@ namespace WinGovernor.Services
             }
             SendDeviceProfileIfNew();
         }
+
+        /// <summary>Joins or leaves the Insider channel. Joining does nothing while sharing is off.</summary>
+        public void SetInsider(bool insider) => SetInt("InsiderChannel", insider && Enabled ? 1 : 0);
 
         // ---- recording ----
 
@@ -302,8 +307,7 @@ namespace WinGovernor.Services
             return name.Length > 60 ? name[..60] : name;
         }
 
-        public static string AppVersion() =>
-            Assembly.GetExecutingAssembly().GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}" : "0.0.0";
+        public static string AppVersion() => UpdateService.Display(UpdateService.CurrentVersion);
 
         private int GetInt(string name)
         {

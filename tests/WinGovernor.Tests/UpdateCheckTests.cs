@@ -1,0 +1,67 @@
+using System.Net;
+using System.Net.Http;
+using WinGovernor.Services;
+
+namespace WinGovernor.Tests;
+
+public sealed class UpdateCheckTests
+{
+    private static async Task<string?> Check(string current, bool insider, string stable, string[] feed, string? withoutChecksum = null)
+    {
+        var update = await UpdateService.CheckAsync(new HttpClient(new GitHub(stable, feed, withoutChecksum)), UpdateService.ParseTag(current)!, insider);
+        if (update == null) return null;
+        string version = UpdateService.Display(update.Version);
+        Assert.EndsWith($"/releases/download/v{version}/WinGovernor.exe", update.ExeUrl);
+        Assert.Equal(update.ExeUrl + ".sha256", update.ShaUrl);
+        return version;
+    }
+
+    [Theory]
+    [InlineData("2.5.0", false, "2.5.0", null)]          // a newer nightly exists, but Stable ignores it
+    [InlineData("2.5.0", true, "2.5.0", "2.5.0.57")]
+    [InlineData("2.5.0.12", true, "2.5.0", "2.5.0.57")]
+    [InlineData("2.5.0.57", true, "2.5.0", null)]
+    [InlineData("2.5.0.57", true, "2.5.1", "2.5.1")]     // Stable is newer than the nightly
+    [InlineData("2.5.0.57", false, "2.5.0", null)]       // left the Insider channel: no downgrade
+    [InlineData("2.5.0.57", false, "2.5.1", "2.5.1")]    // and the next Stable release catches up
+    public async Task Each_channel_gets_its_newest_release(string current, bool insider, string stable, string? expected) =>
+        Assert.Equal(expected, await Check(current, insider, "v" + stable, ["v2.5.0.9", "v2.5.0.57", "v" + stable, "not-a-version"]));
+
+    [Fact]
+    public async Task A_release_without_a_checksum_is_skipped()
+    {
+        Assert.Equal("2.5.0.9", await Check("2.5.0", insider: true, "v2.5.0", ["v2.5.0.57", "v2.5.0.9"], withoutChecksum: "v2.5.0.57"));
+        Assert.Null(await Check("2.5.0", insider: false, "v2.6.0", [], withoutChecksum: "v2.6.0"));
+    }
+
+    [Theory]
+    [InlineData("v2.5.0", "2.5.0")]
+    [InlineData("2.5", "2.5.0")]
+    [InlineData("v2.5.0.57", "2.5.0.57")]
+    public void Versions_keep_a_fourth_number_only_when_there_is_one(string tag, string shown) =>
+        Assert.Equal(shown, UpdateService.Display(UpdateService.ParseTag(tag)!));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("releases")]
+    [InlineData("v2.5.0-beta")]
+    public void Other_tags_are_ignored(string? tag) => Assert.Null(UpdateService.ParseTag(tag));
+
+    /// <summary>Answers like github.com: /releases/latest redirects to the Stable tag, and the feed lists every release.</summary>
+    private sealed class GitHub(string stable, string[] feed, string? withoutChecksum) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            string url = request.RequestUri!.AbsoluteUri;
+            var resp = new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request };
+            if (url.EndsWith("/releases/latest"))
+                resp.RequestMessage = new HttpRequestMessage(HttpMethod.Get, url.Replace("latest", "tag/" + stable));
+            else if (url.EndsWith("/releases.atom"))
+                resp.Content = new StringContent("<feed xmlns=\"http://www.w3.org/2005/Atom\">" +
+                    string.Concat(feed.Select(t => $"<entry><id>tag:github.com,2008:Repository/1/{t}</id></entry>")) + "</feed>");
+            else if (withoutChecksum != null && url.Contains($"/{withoutChecksum}/"))
+                resp.StatusCode = HttpStatusCode.NotFound;
+            return Task.FromResult(resp);
+        }
+    }
+}

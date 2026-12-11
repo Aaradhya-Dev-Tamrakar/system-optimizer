@@ -76,7 +76,11 @@
 
                 <!-- Window Control Buttons (Min, Max, Close): full header height, flush top-right -->
                 <StackPanel Grid.Column="3" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button x:Name="BtnUpdate" Content="&#xE896;" Style="{StaticResource WindowControlBtn}" Click="BtnUpdate_Click" ToolTip="Check for updates" AutomationProperties.Name="Check for updates"/>
+                    <Grid>
+                        <Button x:Name="BtnUpdate" Content="&#xE896;" Style="{StaticResource WindowControlBtn}" Click="BtnUpdate_Click" ToolTip="Check for updates" AutomationProperties.Name="Check for updates"/>
+                        <!-- Stays on while an update is waiting -->
+                        <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="{DynamicResource AccentPrimary}" Margin="16,0,0,14" IsHitTestVisible="False" Visibility="Collapsed"/>
+                    </Grid>
                     <Button Content="&#xE921;" Style="{StaticResource WindowControlBtn}" Click="BtnMinimize_Click" ToolTip="Minimize"/>
                     <Button x:Name="BtnMaximize" Content="&#xE922;" Style="{StaticResource WindowControlBtn}" Click="BtnMaximize_Click" ToolTip="Maximize"/>
                     <Button Content="&#xE8BB;" Style="{StaticResource WindowCloseBtn}" Click="BtnClose_Click" ToolTip="Close"/>

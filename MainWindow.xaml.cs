@@ -31,6 +31,9 @@ namespace WinGovernor
 
         private readonly DispatcherTimer _headerTimer;
         private readonly DispatcherTimer _toastTimer;
+        private readonly DispatcherTimer _updateTimer = new() { Interval = UpdateInterval };
+        private static readonly TimeSpan UpdateInterval = TimeSpan.FromHours(6);
+        private static readonly TimeSpan UpdateRetry = TimeSpan.FromMinutes(15); // at logon the network is often not up yet
         private TrayIconManager? _trayManager;
         private bool _isSyncingStartupCheck;
 
@@ -140,6 +143,8 @@ namespace WinGovernor
                 _toastTimer.Stop();
             };
 
+            _updateTimer.Tick += (s, e) => _ = CheckForUpdatesAsync(interactive: false);
+
             Loaded += MainWindow_Loaded;
             Closing += MainWindow_Closing;
         }
@@ -246,6 +251,11 @@ namespace WinGovernor
                 _trayManager = new TrayIconManager(this);
                 _trayManager.Initialize();
                 _trayManager.OnQuickCleanRequested += () => BtnQuickClean_Click(this, new RoutedEventArgs());
+                _trayManager.OnNotificationClicked += () =>
+                {
+                    ShowFromTray();
+                    _ = CheckForUpdatesAsync(interactive: true);
+                };
                 _trayManager.SetActiveProfile(_turboBoost.ActiveProfile);
                 _trayManager.OnProfileRequested += profile =>
                 {
@@ -287,6 +297,7 @@ namespace WinGovernor
             });
             _isSyncingStartupCheck = false;
 
+            _updateTimer.Start();
             _ = CheckForUpdatesAsync(interactive: false);
         }
 
@@ -371,6 +382,7 @@ namespace WinGovernor
             {
                 _headerTimer.Stop();
                 _toastTimer.Stop();
+                _updateTimer.Stop();
                 _trayManager?.Dispose();
                 _ramOptimizer.Dispose();
                 _cpuOptimizer.Dispose();
@@ -572,13 +584,24 @@ namespace WinGovernor
 
         private async void BtnUpdate_Click(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(interactive: true);
 
-        /// <summary>Quiet mode only shows a toast when an update exists; interactive mode reports every outcome and offers to install.</summary>
+        private void ShowUpdateDot(string? version)
+        {
+            string label = version == null ? "Check for updates" : $"Update to v{version}";
+            UpdateDot.Visibility = version == null ? Visibility.Collapsed : Visibility.Visible;
+            BtnUpdate.ToolTip = label;
+            System.Windows.Automation.AutomationProperties.SetName(BtnUpdate, label);
+        }
+
+        /// <summary>Quiet mode marks the download button and announces each version once; interactive mode reports every outcome and offers to install.</summary>
         private async Task CheckForUpdatesAsync(bool interactive)
         {
+            if (!BtnUpdate.IsEnabled) return; // a check, its question or a download is already running
             BtnUpdate.IsEnabled = false;
             try
             {
                 var update = await UpdateService.CheckAsync(TelemetryService.Current.Insider);
+                _updateTimer.Interval = UpdateInterval;
+                ShowUpdateDot(update == null ? null : UpdateService.Display(update.Version));
                 if (update == null)
                 {
                     if (interactive) ShowNotification($"You're on the latest version (v{TelemetryService.AppVersion()}).");
@@ -587,7 +610,10 @@ namespace WinGovernor
                 string version = UpdateService.Display(update.Version);
                 if (!interactive)
                 {
-                    ShowNotification($"Update v{version} is available. Click the download button to install.");
+                    bool windowOpen = IsVisible && WindowState != WindowState.Minimized;
+                    if (!UpdateService.ShouldAnnounce(update.Version, windowOpen)) return;
+                    if (windowOpen) ShowNotification($"Update v{version} is available. Click the download button to install.");
+                    else _trayManager?.Notify($"WinGovernor v{version} is available", "Click to update. Nothing is installed until you agree.");
                     return;
                 }
 
@@ -613,6 +639,7 @@ namespace WinGovernor
             catch (Exception ex)
             {
                 if (interactive) ShowNotification($"▲ Update failed: {ex.Message}");
+                else _updateTimer.Interval = UpdateRetry;
                 System.Diagnostics.Debug.WriteLine($"[Update] {ex}");
             }
             finally

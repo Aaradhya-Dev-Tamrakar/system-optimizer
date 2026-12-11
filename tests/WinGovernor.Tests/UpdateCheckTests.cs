@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using Microsoft.Win32;
 using WinGovernor.Services;
 
 namespace WinGovernor.Tests;
@@ -32,6 +33,30 @@ public sealed class UpdateCheckTests
     {
         Assert.Equal("2.5.0.9", await Check("2.5.0", insider: true, "v2.5.0", ["v2.5.0.57", "v2.5.0.9"], withoutChecksum: "v2.5.0.57"));
         Assert.Null(await Check("2.5.0", insider: false, "v2.6.0", [], withoutChecksum: "v2.6.0"));
+    }
+
+    [Fact]
+    public void Each_version_is_announced_once_and_nightlies_only_in_an_open_window()
+    {
+        string keyPath = $@"Software\WinGovernor.Tests\{Guid.NewGuid():N}";
+        bool Announce(string tag, bool windowOpen) =>
+            UpdateService.ShouldAnnounce(Registry.CurrentUser, keyPath, UpdateService.ParseTag(tag)!, windowOpen);
+        try
+        {
+            Assert.True(Announce("v2.6.0", windowOpen: false));
+            Assert.False(Announce("v2.6.0", windowOpen: false));
+            Assert.False(Announce("v2.6.0", windowOpen: true));
+
+            Assert.False(Announce("v2.6.0.4", windowOpen: false));
+            Assert.True(Announce("v2.6.0.4", windowOpen: true)); // staying quiet did not use up its turn
+            Assert.False(Announce("v2.6.0.4", windowOpen: true));
+
+            Assert.True(Announce("v2.7.0", windowOpen: false));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false);
+        }
     }
 
     [Theory]

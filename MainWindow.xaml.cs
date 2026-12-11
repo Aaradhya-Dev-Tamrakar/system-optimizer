@@ -27,6 +27,7 @@ namespace WinGovernor
         private readonly StartupAndTweaksView _startupAndTweaksView;
         private readonly HungLogView _hungLogView;
         private readonly FeedbackView _feedbackView;
+        private string? _lastCrash = PendingCrash.Read(); // read at startup, so a crash in this run waits for the next one
 
         private readonly DispatcherTimer _headerTimer;
         private readonly DispatcherTimer _toastTimer;
@@ -69,7 +70,7 @@ namespace WinGovernor
             _feedbackView = new FeedbackView();
             _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnJoinInsiderRequested += InsiderOverlay.Open;
-            IsVisibleChanged += (s, e) => AskConsentIfNeeded();
+            IsVisibleChanged += (s, e) => { AskConsentIfNeeded(); OfferCrashReport(); };
 
             // Connect notifications
             _boostView.OnStatusNotification += (msg) => ShowNotification(msg);
@@ -294,6 +295,17 @@ namespace WinGovernor
         {
             if (!IsVisible || TelemetryService.Current.HasAnswered) return;
             ConsentOverlay.Visibility = Visibility.Visible;
+        }
+
+        /// <summary>Opens the feedback form filled in with the crash that ended the last run. The user decides whether to send it.</summary>
+        private void OfferCrashReport()
+        {
+            if (!IsVisible || _lastCrash is not { } crash) return;
+            _lastCrash = null;
+            PendingCrash.Clear();
+            NavFeedback.IsChecked = true;
+            Nav_Click(NavFeedback, new RoutedEventArgs());
+            _feedbackView.ShowCrash(crash);
         }
 
         private void ChkConsentHealth_Changed(object sender, RoutedEventArgs e)

@@ -41,6 +41,16 @@ namespace WinGovernor.Views
             _loading = false;
         }
 
+        public void ShowCrash(string details)
+        {
+            const string question = "WinGovernor closed unexpectedly. What were you doing at the time?\n";
+            KindBug.IsChecked = true;
+            TxtMessage.Text = $"{question}\n\nCrash details:\n{details}";
+            TxtMessage.CaretIndex = question.Length;
+            TxtMessage.Focus();
+            TxtSendStatus.Text = "Filled in from the last crash. Nothing is sent until you press Send.";
+        }
+
         private void Toggle_Changed(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
             if (_loading) return;

@@ -96,7 +96,7 @@ namespace WinGovernor
                 // Exception messages and source paths can contain personal data.
                 var frames = new StackTrace(cause, fNeedFileInfo: false).GetFrames()
                     .Select(frame => frame.GetMethod()).OfType<System.Reflection.MethodBase>()
-                    .Take(8).Select(method => $"{method.DeclaringType?.FullName}.{method.Name}");
+                    .Take(8).Select(method => $"{method.DeclaringType?.FullName}.{method.Name}").ToList();
                 string line = $"{DateTimeOffset.UtcNow:O} {source} {cause.GetType().FullName} {cause.HResult:X8} {string.Join(" <- ", frames)}";
                 string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinGovernor");
                 string path = Path.Combine(folder, "crash.log");
@@ -108,6 +108,9 @@ namespace WinGovernor
                     File.AppendAllText(path, line + Environment.NewLine);
                     saved = true;
                 }
+                // A failed background task does not close the app, so there is nothing to ask about.
+                if (source != "task")
+                    Services.PendingCrash.Save($"v{Services.TelemetryService.AppVersion()} {cause.GetType().FullName}\n{string.Join("\n", frames)}");
             }
             catch (Exception ex)
             {

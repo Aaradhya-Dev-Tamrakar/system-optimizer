@@ -24,6 +24,8 @@ Insiders are offered nightly builds, and sharing health and usage data is requir
 
 The form on the **Feedback & Privacy** tab sends only when you press **Send**, and works even if sharing is off. It sends your message, its type, the app version, and, if you fill them in, your rating and your name or email. **Include PC details** adds the hardware profile from the table above; untick it to leave that out. If sharing is on, your install ID is included so the message can be matched with your crash reports.
 
+After a crash, WinGovernor saves the error type, the code methods involved and the app version on your PC. The next time you open the window, the form is filled in with them. You can edit or delete the text, and nothing is sent unless you press **Send**.
+
 Each message is also emailed to the maintainer's own Google account, up to a daily limit.
 
 ## What is never shared

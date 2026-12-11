@@ -28,12 +28,32 @@ Or download the exe directly:
 
 - Release notes: [v2.6.0](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.0)
 - Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
+- See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
 ### Insider channel
 To try new features early, choose **Join Insider** under **Feedback & Privacy** (`Ctrl+4`). You are then offered nightly builds as well as Stable releases, and you still choose when to install each one. Joining requires sharing health and usage data ([what that includes](PRIVACY.md)); sharing app names stays optional.
 
 - **Leave:** choose **Return to Stable**, or turn sharing off. You keep your current build until the next Stable release replaces it.
 - **If a nightly will not start:** open PowerShell as administrator and run the install command above. It puts the latest Stable version back. Then choose **Return to Stable** in the app, or it will offer the nightly again.
+
+### Uninstall
+1. On the **System Tweaks** tab (`Ctrl+2`), press **Revert All** to put back the settings WinGovernor saved. It does not change tweaks that have no saved original; switch those off one by one if you want Windows defaults.
+2. Right-click the tray icon and choose **Exit**. This also restarts any services a boost paused.
+3. Open PowerShell with **Run as administrator** and run:
+
+```powershell
+Unregister-ScheduledTask -TaskName WinGovernor_Autostart -Confirm:$false -ErrorAction SilentlyContinue
+Remove-Item "$env:ProgramFiles\WinGovernor" -Recurse -Force
+Remove-Item "$([Environment]::GetFolderPath('Programs'))\WinGovernor.lnk" -ErrorAction SilentlyContinue
+```
+
+4. To delete your settings, logs and install ID as well, run the commands below. They also delete the saved original values, so do step 1 first.
+
+```powershell
+Remove-Item "$env:LOCALAPPDATA\WinGovernor", HKCU:\Software\WinGovernor, HKLM:\SOFTWARE\WinGovernor -Recurse -Force -ErrorAction SilentlyContinue
+```
+
+If you downloaded the exe yourself, delete that file too. To have data you already shared deleted, copy your install ID from the app before step 4 and see [PRIVACY.md](PRIVACY.md#your-choices).
 
 ---
 
@@ -233,6 +253,17 @@ system-optimizer/
 `sync.ps1` pulls with rebase, runs `dotnet build`, scans the staged diff for secrets, commits and pushes. Pass `-SkipBuild` to skip the build or `-NoPush` to commit without pushing.
 
 4. Open a PR with the PR template, which asks for test proof and screenshots. CI (`.github/workflows/verification.yml`) runs `python scripts/verify.py`. It checks the required files, C# file integrity, that no synthetic SHAs appear, the workflows, and theme contrast. A second job builds the app on Windows and runs the tests.
+
+---
+
+## Code signing policy
+
+Releases are not signed yet. WinGovernor plans to apply to SignPath Foundation. If it is accepted, Stable releases will be signed under this policy: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Committers and reviewers:** [organization members](https://github.com/orgs/Aaradhya-Dev-Tamrakar/people). A member reviews every change proposed by anyone else.
+- **Approver:** [AaradhyaDT](https://github.com/AaradhyaDT) approves each signing request by hand.
+- **What is signed:** only Stable `WinGovernor.exe` files that GitHub Actions builds from a version tag in this repository. Nightly builds are not signed.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md).
 
 ---
 

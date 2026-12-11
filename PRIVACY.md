@@ -1,6 +1,6 @@
 # Privacy
 
-WinGovernor sends nothing automatically by default. On first use, a screen asks two separate questions. You can change either answer any time under **Feedback & Privacy** (Ctrl+4).
+WinGovernor shares no usage data unless you opt in. Without that, the only connection it makes on its own is the [update check](#update-checks). On first use, a screen asks two separate questions. You can change either answer any time under **Feedback & Privacy** (Ctrl+4).
 
 ## What is shared, if you opt in
 
@@ -15,6 +15,10 @@ WinGovernor sends nothing automatically by default. On first use, a screen asks 
 | Hangs and slowdowns | That an app froze or was slowed down, and for how long. Without the next option, no app is named |
 
 **"Also share app names"** adds the process name (for example `chrome.exe`) to the hang and slowdown events. It never includes a path or window title.
+
+## Update checks
+
+Each time WinGovernor starts, it asks GitHub for the latest release. It downloads an update only when you choose to install it. The request does not include your install ID or anything about your PC, but GitHub can see your IP address, as with any website. This check cannot be turned off in the app. See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## The Insider channel
 
@@ -34,7 +38,7 @@ Your PC name, Windows user name, serial numbers, IP address from the app, file p
 
 ## Where it goes and how long it stays
 
-Events and feedback are sent to a private Google Sheet owned by the maintainer, whom you know. Rows older than 90 days are deleted automatically. The maintainer deletes feedback emails by hand. Sending is by HTTPS.
+Events and feedback are sent to a private Google Sheet owned by the maintainer, [AaradhyaDT](https://github.com/AaradhyaDT). Rows older than 90 days are deleted automatically. The maintainer deletes feedback emails by hand. Sending is by HTTPS. Google hosts the sheet and receives the data under the [Google privacy policy](https://policies.google.com/privacy).
 
 ## Your install ID
 

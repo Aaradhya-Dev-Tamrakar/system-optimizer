@@ -101,4 +101,5 @@ jobs:
             options=(--title "v$VERSION" --latest --verify-tag)
           fi
           gh release create "v$VERSION" WinGovernor.exe WinGovernor.exe.sha256 \
+            --notes "[Code signing policy](https://github.com/$GH_REPO#code-signing-policy)" \
             --generate-notes --notes-start-tag "$BASE" "${options[@]}"

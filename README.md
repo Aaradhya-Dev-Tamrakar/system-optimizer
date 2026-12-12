@@ -315,6 +315,8 @@ system-optimizer/
 
 ## Contributing
 
+See the [contributor guide](CONTRIBUTING.md), [validation roadmap](ROADMAP.md), and [security policy](SECURITY.md).
+
 1. Open an issue with the issue template. For UI changes, add screenshots.
 2. Branch off `main` as `<type>/<slug>-#<issue>`.
 3. Commit through `sync.bat`. Do not use raw `git commit`. Every message must reference an issue, or the commit is refused:

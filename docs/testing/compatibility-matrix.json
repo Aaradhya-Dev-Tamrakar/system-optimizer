@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "environments": [
+    {
+      "id": "win11-x64-vm",
+      "name": "Disposable Windows 11 x64 VM",
+      "osTarget": "Windows 11 (current build)",
+      "architecture": "x64",
+      "hardwareClass": "Virtual Machine",
+      "notes": "Primary pilot snapshot-recovery environment"
+    },
+    {
+      "id": "win11-x64-laptop-26300",
+      "name": "Maintainer Windows 11 Laptop",
+      "osTarget": "Windows 11 Home Single Language (26300)",
+      "architecture": "x64",
+      "hardwareClass": "Laptop (Intel Core Ultra 7 155H)",
+      "notes": "First physical reference device after VM pass"
+    },
+    {
+      "id": "win10-22h2-x64-vm",
+      "name": "Windows 10 22H2 x64 VM",
+      "osTarget": "Windows 10 22H2 (19045)",
+      "architecture": "x64",
+      "hardwareClass": "Virtual Machine",
+      "notes": "x64 Windows 10 compatibility baseline"
+    },
+    {
+      "id": "win10-x86-vm",
+      "name": "Windows 10 x86 College-Lab VM",
+      "osTarget": "Windows 10 1607 (14393) / 22H2 (19045)",
+      "architecture": "x86",
+      "hardwareClass": "Virtual Machine",
+      "notes": "Tracks 32-bit college-lab coverage (#138)"
+    }
+  ],
+  "features": [
+    {
+      "id": "clean-install-acl",
+      "name": "Clean install and ACL protection",
+      "issueRef": "#141"
+    },
+    {
+      "id": "autostart-sign-in",
+      "name": "Autostart task and sign-in",
+      "issueRef": "#139 / #141"
+    },
+    {
+      "id": "update-rollback",
+      "name": "In-app update and rollback",
+      "issueRef": "#119 / #141"
+    },
+    {
+      "id": "uninstall-revert",
+      "name": "Quiet and interactive uninstall",
+      "issueRef": "#115"
+    },
+    {
+      "id": "tweak-apply-revert",
+      "name": "Tweak apply and snapshot revert",
+      "issueRef": "#141"
+    },
+    {
+      "id": "turbo-boost-recovery",
+      "name": "Turbo Boost and service crash recovery",
+      "issueRef": "#141"
+    },
+    {
+      "id": "hardware-skip",
+      "name": "Hardware-specific skip behavior",
+      "issueRef": "#141"
+    },
+    {
+      "id": "diagnostics-cli-mcp",
+      "name": "Diagnostics CLI and MCP",
+      "issueRef": "#138 / #141"
+    },
+    {
+      "id": "telemetry-consent-privacy",
+      "name": "Telemetry consent and redaction",
+      "issueRef": "#140 / #141"
+    }
+  ],
+  "results": [
+    {"environmentId": "win11-x64-vm", "featureId": "clean-install-acl", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "autostart-sign-in", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "update-rollback", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#119", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "uninstall-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#115", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "tweak-apply-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "turbo-boost-recovery", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "hardware-skip", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "diagnostics-cli-mcp", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-vm", "featureId": "telemetry-consent-privacy", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "clean-install-acl", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "autostart-sign-in", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "update-rollback", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#119", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "uninstall-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#115", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "tweak-apply-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "turbo-boost-recovery", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "hardware-skip", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "diagnostics-cli-mcp", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+    {"environmentId": "win11-x64-laptop-26300", "featureId": "telemetry-consent-privacy", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#141", "notes": ""},
+
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "clean-install-acl", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "autostart-sign-in", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "update-rollback", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "uninstall-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "tweak-apply-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "turbo-boost-recovery", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "hardware-skip", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "diagnostics-cli-mcp", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-22h2-x64-vm", "featureId": "telemetry-consent-privacy", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+
+    {"environmentId": "win10-x86-vm", "featureId": "clean-install-acl", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "autostart-sign-in", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "update-rollback", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "uninstall-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "tweak-apply-revert", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "turbo-boost-recovery", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "hardware-skip", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "diagnostics-cli-mcp", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""},
+    {"environmentId": "win10-x86-vm", "featureId": "telemetry-consent-privacy", "status": "untested", "commitSha": "", "version": "", "artifactSha256": "", "testedAtUtc": "", "issueRef": "#138", "notes": ""}
+  ]
+}

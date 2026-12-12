@@ -27,6 +27,7 @@ jobs:
       - name: Run Deterministic Verification
         run: |
           python scripts/verify.py
+          python -m unittest tests/test_recovery_kit.py -v
 
   test:
     name: Build and Test (Windows)

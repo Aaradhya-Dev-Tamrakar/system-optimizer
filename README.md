@@ -229,6 +229,20 @@ memory, swap usage, and the kernel's 10-second memory pressure averages.
 Unavailable readings appear as `null`. Watchdog history and MCP are
 available on Windows.
 
+#### macOS source preview
+
+Download the source archive from the
+[macOS diagnostics preview](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/diagnostics-macos-v0.1.0).
+On macOS 15 or later with the [Arm64 .NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0),
+extract the archive, open a terminal in the extracted folder, and run:
+
+```sh
+dotnet run --project tools/WinGovernor.Diagnostics -c Release -- memory --json
+```
+
+The command runs as your regular user and reports physical memory, swap used,
+and the physical memory occupied by compressed pages. All sizes are in bytes.
+
 ### Headless service debloat
 > Unlike the app, this script does not save your original settings, so it cannot be undone automatically. Use the app's tweaks instead unless you know you want it.
 

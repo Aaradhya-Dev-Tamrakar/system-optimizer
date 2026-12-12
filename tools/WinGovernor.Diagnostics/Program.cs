@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -21,6 +22,10 @@ switch (args)
         return 0;
     case ["memory", "--json"] when OperatingSystem.IsLinux():
         Console.WriteLine(JsonSerializer.Serialize(LinuxMemoryReader.Read(), jsonOptions));
+        return 0;
+    case ["memory", "--json"] when OperatingSystem.IsMacOSVersionAtLeast(15) &&
+        RuntimeInformation.ProcessArchitecture == Architecture.Arm64:
+        Console.WriteLine(JsonSerializer.Serialize(MacMemoryReader.Read(), jsonOptions));
         return 0;
     case ["memory", "--json"]:
         Console.Error.WriteLine("Memory diagnostics are unavailable on this operating system.");

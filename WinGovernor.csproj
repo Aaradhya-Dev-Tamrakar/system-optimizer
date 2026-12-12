@@ -19,8 +19,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The test project lives under this folder; keep its sources out of the app. -->
+    <!-- Keep the nested test and companion projects out of the app. -->
     <Compile Remove="tests\**" />
+    <Compile Remove="tools\**" />
     <InternalsVisibleTo Include="WinGovernor.Tests" />
   </ItemGroup>
 

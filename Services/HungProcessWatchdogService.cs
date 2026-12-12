@@ -14,11 +14,6 @@ namespace WinGovernor.Services
     public class HungProcessWatchdogService : IDisposable
     {
         private const int MaxCachedRecords = 1000;
-        private static readonly string LogDirectory =
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinGovernor");
-        private static readonly string LogFilePath =
-            Path.Combine(LogDirectory, "hung_process_log.jsonl");
-
         private readonly ConcurrentDictionary<int, HungProcessRecord> _activeHangs = new();
         private readonly List<HungProcessRecord> _cachedRecords = new();
         private readonly Timer _watchTimer;
@@ -112,7 +107,7 @@ namespace WinGovernor.Services
 
         public HungProcessWatchdogService()
         {
-            Directory.CreateDirectory(LogDirectory);
+            Directory.CreateDirectory(HangLogLocation.DirectoryPath);
             LoadRecordsInitial();
             // Run every 3 seconds
             _watchTimer = new Timer(ScanCallback, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(3));
@@ -122,10 +117,10 @@ namespace WinGovernor.Services
         {
             lock (_fileLock)
             {
-                if (!File.Exists(LogFilePath)) return;
+                if (!File.Exists(HangLogLocation.FilePath)) return;
                 try
                 {
-                    var lines = File.ReadAllLines(LogFilePath);
+                    var lines = File.ReadAllLines(HangLogLocation.FilePath);
                     var startingIndex = Math.Max(0, lines.Length - MaxCachedRecords);
                     // Each episode is appended at detection and again at its end: keep the last line per episode.
                     var episodes = new Dictionary<(int, DateTime), int>();
@@ -470,7 +465,7 @@ namespace WinGovernor.Services
                     {
                         _cachedRecords.RemoveAt(0);
                     }
-                    File.AppendAllText(LogFilePath, json + Environment.NewLine);
+                    File.AppendAllText(HangLogLocation.FilePath, json + Environment.NewLine);
                 }
             }
             catch
@@ -542,7 +537,7 @@ namespace WinGovernor.Services
                 try
                 {
                     _cachedRecords.Clear();
-                    File.WriteAllText(LogFilePath, string.Empty);
+                    File.WriteAllText(HangLogLocation.FilePath, string.Empty);
                 }
                 catch { }
             }

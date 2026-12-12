@@ -4,7 +4,6 @@ scripts/verify.py - Deterministic Verification Gate for system-optimizer (Win-Go
 Verifies C#/WPF project files, sync wrappers, synthetic SHA invariants, and workflows.
 """
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -43,7 +42,7 @@ def check_csharp_files():
                 print(f"[FAIL] Empty C# file: {cs.relative_to(ROOT)}")
                 return False
             valid_count += 1
-        except Exception as e:
+        except (OSError, UnicodeError) as e:
             print(f"[FAIL] Error reading {cs.relative_to(ROOT)}: {e}")
             return False
     print(f"  [PASS] Verified {valid_count} C# source files.")
@@ -64,8 +63,9 @@ def check_synthetic_shas():
                 for line_idx, line in enumerate(content.splitlines(), start=1):
                     if synthetic_pattern.search(line):
                         violations.append(f"{file.relative_to(ROOT)}:{line_idx} - {line.strip()}")
-            except Exception:
-                pass
+            except OSError as e:
+                print(f"[FAIL] Error reading {file.relative_to(ROOT)}: {e}")
+                return False
 
     if violations:
         print(f"[FAIL] Found {len(violations)} synthetic SHA violations:")
@@ -93,7 +93,7 @@ def check_theme_contrast():
     src = (ROOT / "Services" / "ThemeService.cs").read_text(encoding="utf-8")
     palettes = {}
     for name in ("Dark", "Light"):
-        body = re.search(name + r" = new\(\)\s*\{(.*?)\};", src, re.S)
+        body = re.search(name + r" = new\(\)\s*\{(.*?)\};", src, re.DOTALL)
         if not body:
             print(f"[FAIL] {name} palette not found in ThemeService.cs")
             return False

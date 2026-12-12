@@ -41,5 +41,8 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Build diagnostics companion
+        run: dotnet build tools/WinGovernor.Diagnostics -c Release
+
       - name: Run tests
         run: dotnet test tests/WinGovernor.Tests -c Release

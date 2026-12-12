@@ -47,39 +47,6 @@ namespace WinGovernor.Native
         public const string SE_INCREASE_QUOTA_NAME = "SeIncreaseQuotaPrivilege";
         public const string SE_PROFILE_SINGLE_PROCESS_NAME = "SeProfileSingleProcessPrivilege";
 
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
-        public struct MEMORYSTATUSEX
-        {
-            public uint dwLength;
-            public uint dwMemoryLoad;
-            public ulong ullTotalPhys;
-            public ulong ullAvailPhys;
-            public ulong ullTotalPageFile;
-            public ulong ullAvailPageFile;
-            public ulong ullTotalVirtual;
-            public ulong ullAvailVirtual;
-            public ulong ullAvailExtendedVirtual;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct PERFORMANCE_INFORMATION
-        {
-            public uint cb;
-            public UIntPtr CommitTotal;
-            public UIntPtr CommitLimit;
-            public UIntPtr CommitPeak;
-            public UIntPtr PhysicalTotal;
-            public UIntPtr PhysicalAvailable;
-            public UIntPtr SystemCache;
-            public UIntPtr KernelTotal;
-            public UIntPtr KernelPaged;
-            public UIntPtr KernelNonpaged;
-            public UIntPtr PageSize;
-            public uint HandleCount;
-            public uint ProcessCount;
-            public uint ThreadCount;
-        }
-
         [StructLayout(LayoutKind.Sequential)]
         public struct FILETIME
         {
@@ -120,13 +87,6 @@ namespace WinGovernor.Native
 
         [DllImport("psapi.dll", SetLastError = true)]
         public static extern int EmptyWorkingSet(IntPtr hwProc);
-
-        [DllImport("psapi.dll", SetLastError = true)]
-        public static extern bool GetPerformanceInfo(out PERFORMANCE_INFORMATION pPerformanceInformation, uint cb);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         public static extern bool GetSystemTimes(out FILETIME lpIdleTime, out FILETIME lpKernelTime, out FILETIME lpUserTime);

@@ -30,3 +30,27 @@ Compare the OS baseline, WinGovernor running with automatic optimizations disabl
 For changes to optimization, startup, installation, or updates, require relevant VM and physical-device results for the Stable candidate. Match the published executable to the tested SHA-256. Hold promotion on an attributable crash, data loss, failed recovery, or unexpected persistent state change. Review any measurable regression before approval.
 
 Record the evidence in the release PR. The [release workflow](../../.github/workflows/release.yml) still publishes on a matching tag, so review the evidence before pushing the tag until an automated approval gate is implemented.
+
+## Local recovery and compatibility test kit
+
+The validation kit lives under [`scripts/validation/`](../../scripts/validation/) and separates read-only state collection on clean Windows VMs (built-in PowerShell 5.1) from verification and reporting (Python 3 stdlib).
+
+| Tool | Purpose |
+| --- | --- |
+| `scripts/validation/Invoke-WinGovernorSnapshot.ps1` | Captures sanitized JSON of OS/drivers, install ACLs, shortcuts, scheduled tasks, registry tweaks, recovery records, paused services, active power scheme, and crash/hang log counts. |
+| `scripts/validation/Run-RecoveryRehearsal.ps1` | Guided harness for `-Mode SnapshotRehearsal`, `-Mode InterruptedOps`, and `-Mode Endurance`. Refuses mutating modes without `-AllowSystemMutation` and blocks physical hosts unless `-ForcePhysicalHost` is passed. |
+| `scripts/validation/recovery_kit.py` | Verifies snapshot restoration (`rehearse-snapshot`), recovery and post-reboot diffs (`diff`), progressive endurance checkpoints (`endurance-check`), coverage ledger (`matrix`), and sanitized PR reports (`render-evidence`). |
+
+### Hypervisor options
+
+- **Windows 11 Pro / Enterprise:** Use Hyper-V (`Restore-VMSnapshot`).
+- **Windows 11 Home (no native Hyper-V):** Use VirtualBox (`VBoxManage snapshot restore`), VMware Workstation Pro (`vmrun revertToSnapshot`), or QEMU/KVM. Always write `SnapshotRehearsal` output to a host-shared folder outside the VM snapshot so baseline and mutated artifacts survive the rollback.
+
+### Coverage ledger
+
+Track verified and `untested` combinations in [`docs/testing/compatibility-matrix.json`](compatibility-matrix.json) and regenerate [`docs/testing/compatibility-matrix.md`](compatibility-matrix.md) with:
+
+```powershell
+python scripts/validation/recovery_kit.py matrix --file docs/testing/compatibility-matrix.json render --output docs/testing/compatibility-matrix.md
+```
+

@@ -284,10 +284,15 @@ namespace WinGovernor
             };
 
             _isSyncingStartupCheck = true;
+            if (App.IsPortableSession)
+            {
+                ChkStartWithWindows.IsEnabled = false;
+                ChkStartWithWindows.ToolTip = "Install WinGovernor to start it with Windows.";
+            }
             System.Threading.Tasks.Task.Run(() =>
             {
-                _startupManager.MigrateAndHealAutostart();
-                bool enabledNow = _startupManager.IsGovernorStartupEnabled();
+                if (!App.IsPortableSession) _startupManager.MigrateAndHealAutostart();
+                bool enabledNow = !App.IsPortableSession && _startupManager.IsGovernorStartupEnabled();
                 Dispatcher.Invoke(() =>
                 {
                     _isSyncingStartupCheck = true;
@@ -353,7 +358,7 @@ namespace WinGovernor
 
         private void ChkStartWithWindows_Changed(object sender, RoutedEventArgs e)
         {
-            if (_isSyncingStartupCheck) return;
+            if (_isSyncingStartupCheck || App.IsPortableSession) return;
             bool enable = ChkStartWithWindows.IsChecked == true;
             if (!_startupManager.SetGovernorStartup(enable))
             {

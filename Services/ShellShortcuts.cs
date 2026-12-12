@@ -12,7 +12,7 @@ namespace WinGovernor.Services
     internal static class ShellShortcuts
     {
         public const string AppId = "AaradhyaDT.WinGovernor";
-        private const string ShortcutName = "WinGovernor.lnk";
+        internal const string ShortcutName = "WinGovernor.lnk";
         private const int StgmRead = 0x00000000;
         private const int StgmReadWrite = 0x00000002;
         private const ushort VtLpwstr = 31;
@@ -34,9 +34,14 @@ namespace WinGovernor.Services
 
         public static void Repair()
         {
+            if (ManagedInstall.IsProtectedExecutable(Environment.ProcessPath)) RepairInstalledShortcuts();
+        }
+
+        internal static void RepairInstalledShortcuts()
+        {
             try
             {
-                if (!ManagedInstall.IsProtectedExecutable(Environment.ProcessPath)) return;
+                if (!ManagedInstall.IsProtectedExecutable(ManagedInstall.ExecutablePath)) return;
 
                 string commonPrograms = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms);
                 string userPrograms = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
@@ -47,7 +52,7 @@ namespace WinGovernor.Services
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                         @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar")
                 ];
-                Repair(commonPrograms, userPrograms, pinFolders, ManagedInstall.ExecutablePath);
+                Repair(commonPrograms, userPrograms, pinFolders, ManagedInstall.ExecutablePath, ManagedInstall.LegacyExecutablePath);
             }
             catch (Exception ex)
             {
@@ -55,9 +60,13 @@ namespace WinGovernor.Services
             }
         }
 
-        internal static void Repair(string commonPrograms, string userPrograms, IEnumerable<string> pinFolders, string exe)
+        internal static void Repair(string commonPrograms, string userPrograms, IEnumerable<string> pinFolders,
+            string exe, string? legacyExe = null)
         {
             string workingDir = Path.GetDirectoryName(exe)!;
+            bool IsWinGovernorTarget(string? target) =>
+                string.Equals(target, exe, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(legacyExe) && string.Equals(target, legacyExe, StringComparison.OrdinalIgnoreCase));
 
             if (!string.IsNullOrEmpty(commonPrograms))
             {
@@ -75,7 +84,7 @@ namespace WinGovernor.Services
             {
                 string userLnk = Path.Combine(userPrograms, ShortcutName);
                 if (File.Exists(userLnk) &&
-                    string.Equals(GetTarget(userLnk), exe, StringComparison.OrdinalIgnoreCase))
+                    IsWinGovernorTarget(GetTarget(userLnk)))
                 {
                     try { File.Delete(userLnk); }
                     catch (Exception ex) { Debug.WriteLine($"[ShellShortcuts] Could not remove user Start Menu shortcut: {ex.Message}"); }
@@ -89,9 +98,11 @@ namespace WinGovernor.Services
                 {
                     try
                     {
-                        if (!string.Equals(GetTarget(lnk), exe, StringComparison.OrdinalIgnoreCase)) continue;
-                        if (string.Equals(GetAppId(lnk), AppId, StringComparison.Ordinal)) continue;
-                        StampAppId(lnk);
+                        string? target = GetTarget(lnk);
+                        if (!IsWinGovernorTarget(target)) continue;
+                        bool retarget = !string.Equals(target, exe, StringComparison.OrdinalIgnoreCase);
+                        if (!retarget && string.Equals(GetAppId(lnk), AppId, StringComparison.Ordinal)) continue;
+                        StampAppId(lnk, retarget ? exe : null);
                     }
                     catch (Exception ex)
                     {
@@ -117,13 +128,18 @@ namespace WinGovernor.Services
             }
         }
 
-        internal static void StampAppId(string lnkPath)
+        internal static void StampAppId(string lnkPath, string? target = null)
         {
             var link = (IShellLinkW)new ShellLink();
             try
             {
                 var file = (IPersistFile)link;
                 file.Load(lnkPath, StgmReadWrite);
+                if (target != null)
+                {
+                    link.SetPath(target);
+                    link.SetWorkingDirectory(Path.GetDirectoryName(target)!);
+                }
                 SetAppIdProperty((IPropertyStore)link, AppId);
                 file.Save(lnkPath, true);
             }

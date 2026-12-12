@@ -13,7 +13,7 @@ namespace WinGovernor.Services
     {
         public const string Argument = "--uninstall";
         public const string QuietArgument = "--quiet";
-        private const string EntryPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinGovernor";
+        internal const string EntryPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinGovernor";
         private const string AppKeyPath = @"Software\WinGovernor";
         private const string InfoUrl = "https://aaradhyadt.github.io/WinGovernor/";
 

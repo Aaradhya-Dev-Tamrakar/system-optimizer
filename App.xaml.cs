@@ -14,6 +14,7 @@ namespace WinGovernor
         private static readonly object CrashLogLock = new();
         private EventWaitHandle? _showEvent;
         private bool _handlingUiCrash;
+        internal static bool IsPortableSession { get; private set; }
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -63,13 +64,30 @@ namespace WinGovernor
                 return;
             }
 
-            if (Services.ManagedInstall.TryOpenInstead(e.Args) || HandOffToRunningInstance(e.Args))
+            string? executable = Environment.ProcessPath;
+            bool install = e.Args.Contains(Services.Installer.Argument, StringComparer.OrdinalIgnoreCase);
+            bool portable = e.Args.Contains(Services.Installer.PortableArgument, StringComparer.OrdinalIgnoreCase);
+            if (install || (e.Args.Length == 0 && !allowSourceRebuild && Services.Installer.CanInstall(executable)))
+            {
+                int? exitCode = RunSetup(executable, e.Args, install);
+                if (exitCode.HasValue)
+                {
+                    Shutdown(exitCode.Value);
+                    return;
+                }
+                portable = true;
+            }
+
+            IsPortableSession = !Services.ManagedInstall.IsManagedExecutable(executable) &&
+                (portable || Services.Installer.CanInstall(executable));
+            if (!IsPortableSession &&
+                (Services.ManagedInstall.TryOpenInstead(e.Args) || HandOffToRunningInstance(e.Args)))
             {
                 Environment.Exit(0);
                 return;
             }
 
-            StopStaleInstancesAndCleanBak();
+            if (!IsPortableSession) StopStaleInstancesAndCleanBak();
             Services.Uninstaller.Register();
             Services.ShellShortcuts.Repair();
             MigrateLegacyData();
@@ -91,9 +109,45 @@ namespace WinGovernor
             Services.TelemetryService.Current.Start();
 
             // A later launch of this same build signals this event instead of starting a second copy.
-            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-            ThreadPool.RegisterWaitForSingleObject(_showEvent,
-                (_, _) => Dispatcher.BeginInvoke(() => window.ShowFromTray()), null, Timeout.Infinite, false);
+            if (!IsPortableSession)
+            {
+                _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+                ThreadPool.RegisterWaitForSingleObject(_showEvent,
+                    (_, _) => Dispatcher.BeginInvoke(() => window.ShowFromTray()), null, Timeout.Infinite, false);
+            }
+        }
+
+        private int? RunSetup(string? executable, string[] args, bool explicitInstall)
+        {
+            bool quiet = args.Contains(Services.Uninstaller.QuietArgument, StringComparer.OrdinalIgnoreCase);
+            var previousShutdownMode = ShutdownMode;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                bool? startup = null;
+                if (!quiet)
+                {
+                    var dialog = new SetupWindow(Services.StartupManagerService.WantsGovernorStartup());
+                    if (dialog.ShowDialog() != true) return 2;
+                    if (dialog.Portable) return explicitInstall ? 2 : null;
+                    startup = dialog.StartWithWindows;
+                }
+                Services.Installer.Install(executable ?? string.Empty, startup);
+                if (!quiet) Services.Installer.LaunchInstalled();
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                ReportCrash(ex, "install");
+                if (!quiet)
+                    MessageBox.Show(ex.Message, "WinGovernor Setup", MessageBoxButton.OK, MessageBoxImage.Error);
+                return 1;
+            }
+            finally
+            {
+                MainWindow = null;
+                ShutdownMode = previousShutdownMode;
+            }
         }
 
         private static bool ReportCrash(Exception exception, string source)

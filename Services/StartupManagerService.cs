@@ -23,6 +23,11 @@ namespace WinGovernor.Services
         public bool CanEnableGovernorStartup() =>
             NativeMethods.IsAdministrator() && ManagedInstall.IsProtectedExecutable(Environment.ProcessPath);
 
+        internal static bool WantsGovernorStartup() =>
+            GetStartupTask(TaskName)?.Enabled == true ||
+            GetStartupTask(LegacyTaskName)?.Enabled == true ||
+            HasLegacyPreference();
+
         public bool IsGovernorStartupEnabled()
         {
             try
@@ -74,13 +79,15 @@ namespace WinGovernor.Services
             }
         }
 
-        public bool SetGovernorStartup(bool enable)
+        public bool SetGovernorStartup(bool enable) => SetGovernorStartup(enable, installing: false);
+
+        internal bool SetGovernorStartup(bool enable, bool installing)
         {
             try
             {
                 if (enable)
                 {
-                    if (!CanEnableGovernorStartup() || !RegisterProtectedTask()) return false;
+                    if ((!installing && !CanEnableGovernorStartup()) || !RegisterProtectedTask()) return false;
                     if (!RetireTask(LegacyTaskName)) return false;
                     RemoveTaskLimits(TaskName);
                 }

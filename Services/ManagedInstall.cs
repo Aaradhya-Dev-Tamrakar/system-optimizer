@@ -21,9 +21,59 @@ namespace WinGovernor.Services
         public static string ProgramFiles => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         public static string DirectoryPath => Path.Combine(ProgramFiles, "WinGovernor");
         public static string ExecutablePath => Path.Combine(DirectoryPath, "WinGovernor.exe");
+        internal static string LegacyExecutablePath
+        {
+            get
+            {
+                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                return string.IsNullOrEmpty(local) ? string.Empty : Path.Combine(local, "Programs", "WinGovernor", "WinGovernor.exe");
+            }
+        }
 
         public static bool IsManagedExecutable(string? path) =>
             !string.IsNullOrEmpty(ProgramFiles) && string.Equals(path, ExecutablePath, StringComparison.OrdinalIgnoreCase);
+
+        internal static void EnsureProtectedDirectory()
+        {
+            if (string.IsNullOrEmpty(ProgramFiles) || !IsProtectedDirectory(ProgramFiles))
+                throw new UnauthorizedAccessException("Program Files permissions are unsafe.");
+
+            if (!Directory.Exists(DirectoryPath))
+            {
+                var security = new DirectorySecurity();
+                var administrators = new SecurityIdentifier(Administrators);
+                security.SetOwner(administrators);
+                security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+                const InheritanceFlags inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+                security.AddAccessRule(new FileSystemAccessRule(administrators, FileSystemRights.FullControl,
+                    inheritance, PropagationFlags.None, AccessControlType.Allow));
+                security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(LocalSystem), FileSystemRights.FullControl,
+                    inheritance, PropagationFlags.None, AccessControlType.Allow));
+                security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
+                    FileSystemRights.ReadAndExecute, inheritance, PropagationFlags.None, AccessControlType.Allow));
+                new DirectoryInfo(DirectoryPath).Create(security);
+            }
+
+            if (!IsProtectedDirectory(DirectoryPath))
+                throw new UnauthorizedAccessException("WinGovernor's install directory permissions are unsafe.");
+        }
+
+        private static bool IsProtectedDirectory(string path)
+        {
+            var directory = new DirectoryInfo(path);
+            return IsRegular(directory) && IsProtected(directory.GetAccessControl());
+        }
+
+        internal static void ProtectNewExecutable(string path)
+        {
+            var file = new FileInfo(path);
+            if (!IsRegular(file)) throw new IOException("The staged installer is not a regular file.");
+            var security = file.GetAccessControl();
+            security.SetOwner(new SecurityIdentifier(Administrators));
+            file.SetAccessControl(security);
+            if (!IsProtected(file.GetAccessControl()))
+                throw new UnauthorizedAccessException("The staged installer permissions are unsafe.");
+        }
 
         /// <summary>
         /// If this is a spare copy of the installed app, open the installed one and tell the caller to exit.

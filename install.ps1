@@ -71,6 +71,22 @@
         $fileAcl.SetOwner($administrators)
         Set-Acl -LiteralPath $tmp -AclObject $fileAcl
         Assert-ProtectedPath $tmp
+        $downloadedVersion = (Get-Item -LiteralPath $tmp).VersionInfo
+        $version = [version]::new($downloadedVersion.FileMajorPart, $downloadedVersion.FileMinorPart, $downloadedVersion.FileBuildPart)
+        if ($version -ge [version]'2.6.5') {
+            # Give the verified single-file executable a normal .exe extension for CreateProcess.
+            $setup = "$tmp.exe"
+            Move-Item -LiteralPath $tmp -Destination $setup
+            try {
+                $result = Start-Process -FilePath $setup -ArgumentList '--install', '--quiet' -Wait -PassThru
+                if ($result.ExitCode -ne 0) { throw "WinGovernor setup exited with code $($result.ExitCode)." }
+            }
+            finally {
+                Remove-Item -LiteralPath $setup -ErrorAction SilentlyContinue
+            }
+            Start-Process -FilePath $exe -ArgumentList '--replace' -WorkingDirectory $dir
+            return
+        }
         # Use a unique backup in the protected directory. The app removes its backups on launch.
         $backup = "$tmp.bak"
         if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe -Destination $backup }

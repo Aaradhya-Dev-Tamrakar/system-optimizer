@@ -272,11 +272,15 @@ namespace WinGovernor.Services
             }
         }
 
-        [StructLayout(LayoutKind.Explicit, Size = 24)]
-        private struct PropVariant
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct PropVariant
         {
-            [FieldOffset(0)] public ushort vt;
-            [FieldOffset(8)] public IntPtr ptr;
+            public ushort vt;
+            public ushort wReserved1;
+            public ushort wReserved2;
+            public ushort wReserved3;
+            public IntPtr ptr;
+            public IntPtr ptr2;
         }
     }
 }

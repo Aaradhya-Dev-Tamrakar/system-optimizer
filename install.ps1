@@ -1,4 +1,4 @@
-# Run in a 64-bit PowerShell window opened as administrator.
+# Run in a PowerShell window opened as administrator (64-bit PowerShell on 64-bit Windows).
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -6,8 +6,11 @@
 
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
-    if (-not [Environment]::Is64BitProcess -or -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
         throw 'Open 64-bit PowerShell with Run as administrator and run this installer again.'
+    }
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw 'Open PowerShell with Run as administrator and run this installer again.'
     }
 
     $administrators = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
@@ -56,16 +59,23 @@
     Assert-ProtectedPath $dir
 
     if (Test-Path -LiteralPath $exe) { Assert-ProtectedPath $exe }
+    if ([Environment]::Is64BitOperatingSystem) {
+        $exeAsset = 'WinGovernor.exe'
+        $shaAsset = 'WinGovernor.exe.sha256'
+    } else {
+        $exeAsset = 'WinGovernor-x86.exe'
+        $shaAsset = 'WinGovernor-x86.exe.sha256'
+    }
     $tmp = Join-Path $dir ("WinGovernor-{0}.new" -f [guid]::NewGuid())
     $base = 'https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/latest/download'
-    Write-Host "Installing the latest WinGovernor to $dir ..."
+    Write-Host "Installing the latest WinGovernor ($exeAsset) to $dir ..."
     try {
-        Invoke-WebRequest "$base/WinGovernor.exe" -OutFile $tmp -UseBasicParsing
-        $response = (Invoke-WebRequest "$base/WinGovernor.exe.sha256" -UseBasicParsing).Content
+        Invoke-WebRequest "$base/$exeAsset" -OutFile $tmp -UseBasicParsing
+        $response = (Invoke-WebRequest "$base/$shaAsset" -UseBasicParsing).Content
         if ($response -is [byte[]]) { $response = [Text.Encoding]::ASCII.GetString($response) }
         $expected = ($response.Trim() -split '\s+')[0].ToLowerInvariant()
         $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($actual -ne $expected) { throw 'Downloaded WinGovernor failed its SHA-256 check.' }
+        if ($actual -ne $expected) { throw "Downloaded $exeAsset failed its SHA-256 check." }
 
         $fileAcl = Get-Acl -LiteralPath $tmp
         $fileAcl.SetOwner($administrators)

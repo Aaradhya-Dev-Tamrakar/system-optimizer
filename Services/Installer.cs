@@ -15,8 +15,13 @@ namespace WinGovernor.Services
             !string.IsNullOrEmpty(path) && !ManagedInstall.IsManagedExecutable(path) &&
             !File.Exists(Path.ChangeExtension(path, ".dll"));
 
+        internal static bool IsSupportedInstallArchitecture(bool is64BitOs, bool is64BitProcess) =>
+            !is64BitOs || is64BitProcess;
+
         internal static void Install(string source, bool? startWithWindows)
         {
+            if (!IsSupportedInstallArchitecture(Environment.Is64BitOperatingSystem, Environment.Is64BitProcess))
+                throw new InvalidOperationException("This is the 32-bit build of WinGovernor. Download WinGovernor.exe for 64-bit Windows.");
             if (!CanInstall(source))
                 throw new InvalidOperationException("Run setup from a single-file WinGovernor download.");
 

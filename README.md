@@ -4,7 +4,7 @@
 
 # WinGovernor
 
-A native Windows 10/11 system optimizer built with **C# / .NET 8 (LTS)** and **WPF**. It does the work the built-in tools leave alone: it purges the NT standby list, throttles background CPU hogs with EcoQoS, pauses noisy services while you game, work, study, take a call or sit idle, and logs applications that stop responding.
+A native Windows 10/11 system optimizer built with **C# / .NET 10 (LTS)** and **WPF**. It does the work the built-in tools leave alone: it purges the NT standby list, throttles background CPU hogs with EcoQoS, pauses noisy services while you game, work, study, take a call or sit idle, and logs applications that stop responding.
 
 WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as Acer Sense. It runs in the tray at about 25 MB of RAM.
 
@@ -16,7 +16,7 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 
 **Install page:** [aaradhyadt.github.io/WinGovernor](https://aaradhyadt.github.io/WinGovernor/)
 
-**Quick install.** Open 64-bit PowerShell with **Run as administrator** and accept the Windows prompt. The installer downloads the latest release, checks its SHA-256, and installs to the administrator-protected `%ProgramFiles%\WinGovernor` folder.
+**Quick install.** Open an administrator PowerShell window (use 64-bit PowerShell on 64-bit Windows). The installer detects your OS architecture, downloads the matching release (`WinGovernor.exe` for 64-bit Windows, `WinGovernor-x86.exe` for 32-bit Windows 10), checks its SHA-256, and installs to the administrator-protected `%ProgramFiles%\WinGovernor` folder.
 
 ```powershell
 irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
@@ -26,10 +26,11 @@ Run the same command to migrate an older installation. It replaces your WinGover
 
 Or download the exe directly:
 
-**[WinGovernor.exe (v2.6.4)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.4/WinGovernor.exe)**: a ~73 MB self-contained single file. No .NET runtime install needed.
+- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.4)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.4/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
+- **32-bit Windows 10 (e.g., college-lab PCs):** `WinGovernor-x86.exe` (self-contained 32-bit build published alongside `WinGovernor.exe` from the next release; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/138))
 
 - Release notes: [v2.6.4](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.4)
-- Runs on Windows 10 1607 (build 14393) or later, and on every Windows 11 release. 64-bit only.
+- **Requirements:** Windows 10 version 1607 (build 14393) or later, or Windows 11. Administrator approval is required for optimization, service control, and installation (standard-user diagnostics live separately in `WinGovernor.Diagnostics`).
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
 **Self-installing releases (2.6.5 and later).** Double-click the downloaded `WinGovernor.exe`,
@@ -165,18 +166,19 @@ Settings such as auto-purge, auto-tamer and the watchdog are saved under `HKCU\S
 
 ## Build and run
 
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and Windows 10/11 x64.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Windows 10/11 (x64 or x86).
 
 | Goal | Command |
 |---|---|
-| Build and launch | `Run.bat` (builds Release, then starts `bin\Release\net8.0-windows\WinGovernor.exe`) |
+| Build and launch | `Run.bat` (builds Release, then starts `bin\Release\net10.0-windows\WinGovernor.exe`) |
 | Run from the CLI | `dotnet run -c Release` |
-| Self-contained single-file release | `Publish-Release.bat` → `bin\Publish\win-x64\WinGovernor.exe` |
+| Self-contained single-file releases | `Publish-Release.bat` → `bin\Publish\win-x64\WinGovernor.exe` and `bin\Publish\win-x86\WinGovernor-x86.exe` |
 
-`Publish-Release.bat` runs:
+`Publish-Release.bat` publishes both architectures and writes matching `.sha256` files:
 
 ```powershell
 dotnet publish WinGovernor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o bin\Publish\win-x64
+dotnet publish WinGovernor.csproj -c Release -r win-x86 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o bin\Publish\win-x86
 ```
 
 ### Releases
@@ -272,7 +274,7 @@ system-optimizer/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net8.0-windows WPF, v2.6.4
+├── WinGovernor.csproj            # net10.0-windows WPF, v2.6.4
 ├── Assets/                       # App icon (ico/png) and logo.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling

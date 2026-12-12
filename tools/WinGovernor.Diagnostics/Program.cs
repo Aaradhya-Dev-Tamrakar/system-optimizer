@@ -5,7 +5,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using WinGovernor.Diagnostics;
 
-const string usage = "Usage: WinGovernor.Diagnostics memory --json | hangs [--limit 1-100] --json | mcp";
+bool windows = OperatingSystem.IsWindows();
+string usage = windows
+    ? "Usage: WinGovernor.Diagnostics memory --json | hangs [--limit 1-100] --json | mcp"
+    : "Usage: WinGovernor.Diagnostics memory --json";
 var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
 switch (args)
@@ -13,14 +16,20 @@ switch (args)
     case ["--help"] or ["-h"]:
         Console.WriteLine(usage);
         return 0;
-    case ["memory", "--json"]:
+    case ["memory", "--json"] when windows:
         Console.WriteLine(JsonSerializer.Serialize(DiagnosticsReader.GetMemoryStatus(), jsonOptions));
         return 0;
-    case ["hangs", "--json"]:
+    case ["memory", "--json"] when OperatingSystem.IsLinux():
+        Console.WriteLine(JsonSerializer.Serialize(LinuxMemoryReader.Read(), jsonOptions));
+        return 0;
+    case ["memory", "--json"]:
+        Console.Error.WriteLine("Memory diagnostics are unavailable on this operating system.");
+        return 2;
+    case ["hangs", "--json"] when windows:
         Console.WriteLine(JsonSerializer.Serialize(DiagnosticsReader.ListRecentHangs(), jsonOptions));
         return 0;
-    case ["hangs", "--limit", _, "--json"]:
-    case ["hangs", "--json", "--limit", _]:
+    case ["hangs", "--limit", _, "--json"] when windows:
+    case ["hangs", "--json", "--limit", _] when windows:
         var value = args[1] == "--limit" ? args[2] : args[3];
         if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int limit)
             && DiagnosticsReader.IsValidHangLimit(limit))
@@ -29,7 +38,7 @@ switch (args)
             return 0;
         }
         break;
-    case ["mcp"]:
+    case ["mcp"] when windows:
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
         builder.Services.AddMcpServer(options =>

@@ -47,15 +47,17 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
 
       - name: Verify
         run: python scripts/verify.py
 
       - name: Run tests
-        run: dotnet test tests/WinGovernor.Tests -c Release
+        run: |
+          dotnet test tests/WinGovernor.Tests -c Release
+          dotnet test tests/WinGovernor.Diagnostics.Tests -c Release
 
-      - name: Build the release exe and its checksum
+      - name: Build the release exes and checksums
         shell: cmd
         env:
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
@@ -68,6 +70,8 @@ jobs:
           path: |
             bin/Publish/win-x64/WinGovernor.exe
             bin/Publish/win-x64/WinGovernor.exe.sha256
+            bin/Publish/win-x86/WinGovernor-x86.exe
+            bin/Publish/win-x86/WinGovernor-x86.exe.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -84,8 +88,10 @@ jobs:
         with:
           name: WinGovernor
 
-      - name: Check the checksum
-        run: echo "$(cat WinGovernor.exe.sha256)  WinGovernor.exe" | sha256sum --check
+      - name: Check the checksums
+        run: |
+          echo "$(cat win-x64/WinGovernor.exe.sha256)  win-x64/WinGovernor.exe" | sha256sum --check
+          echo "$(cat win-x86/WinGovernor-x86.exe.sha256)  win-x86/WinGovernor-x86.exe" | sha256sum --check
 
       - name: Publish the release
         env:
@@ -100,6 +106,8 @@ jobs:
           else
             options=(--title "v$VERSION" --latest --verify-tag)
           fi
-          gh release create "v$VERSION" WinGovernor.exe WinGovernor.exe.sha256 \
+          gh release create "v$VERSION" \
+            win-x64/WinGovernor.exe win-x64/WinGovernor.exe.sha256 \
+            win-x86/WinGovernor-x86.exe win-x86/WinGovernor-x86.exe.sha256 \
             --notes "[Code signing policy](https://github.com/$GH_REPO#code-signing-policy)" \
             --generate-notes --notes-start-tag "$BASE" "${options[@]}"

@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,8 +22,13 @@ namespace WinGovernor.Services
     {
         // github.com redirects (not the rate-limited api.github.com): /releases/latest -> /releases/tag/vX.Y.Z
         private const string RepoUrl = "https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer";
-        private const string ExeAsset = "WinGovernor.exe";
-        private const string ShaAsset = "WinGovernor.exe.sha256";
+
+        internal static (string ExeAsset, string ShaAsset)? AssetsFor(Architecture architecture) => architecture switch
+        {
+            Architecture.X64 => ("WinGovernor.exe", "WinGovernor.exe.sha256"),
+            Architecture.X86 => ("WinGovernor-x86.exe", "WinGovernor-x86.exe.sha256"),
+            _ => null
+        };
 
         private static readonly HttpClient Http = CreateClient();
 
@@ -36,11 +42,17 @@ namespace WinGovernor.Services
         public static Version CurrentVersion =>
             Assembly.GetExecutingAssembly().GetName().Version is { } v ? FourParts(v) : new Version(0, 0, 0, 0);
 
-        /// <summary>Returns the newest release for the channel if it is newer than this build and ships its checksum; otherwise null.</summary>
-        public static Task<UpdateInfo?> CheckAsync(bool insider) => CheckAsync(Http, CurrentVersion, insider);
+        /// <summary>Returns the newest release for the channel if it is newer than this build and ships its executable and checksum; otherwise null.</summary>
+        public static Task<UpdateInfo?> CheckAsync(bool insider) =>
+            CheckAsync(Http, CurrentVersion, insider, RuntimeInformation.ProcessArchitecture);
 
-        internal static async Task<UpdateInfo?> CheckAsync(HttpClient http, Version current, bool insider)
+        internal static Task<UpdateInfo?> CheckAsync(HttpClient http, Version current, bool insider) =>
+            CheckAsync(http, current, insider, RuntimeInformation.ProcessArchitecture);
+
+        internal static async Task<UpdateInfo?> CheckAsync(HttpClient http, Version current, bool insider, Architecture architecture)
         {
+            if (AssetsFor(architecture) is not { } assets) return null;
+
             using var page = await http.GetAsync($"{RepoUrl}/releases/latest", HttpCompletionOption.ResponseHeadersRead);
             page.EnsureSuccessStatusCode();
             var tags = new List<string?> { page.RequestMessage?.RequestUri?.Segments[^1] };
@@ -56,11 +68,14 @@ namespace WinGovernor.Services
             foreach (var (tag, version) in tags.Select(t => (t, Version: ParseTag(t))).Where(r => r.Version > current).OrderByDescending(r => r.Version))
             {
                 string download = $"{RepoUrl}/releases/download/{tag}";
-                string shaUrl = $"{download}/{ShaAsset}";
+                string exeUrl = $"{download}/{assets.ExeAsset}";
+                string shaUrl = $"{download}/{assets.ShaAsset}";
 
-                // A release without a checksum is never installed.
+                // A release without both the architecture binary and its checksum is never installed.
                 using var sha = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, shaUrl));
-                if (sha.IsSuccessStatusCode) return new UpdateInfo(version!, $"{download}/{ExeAsset}", shaUrl);
+                if (!sha.IsSuccessStatusCode) continue;
+                using var exe = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, exeUrl));
+                if (exe.IsSuccessStatusCode) return new UpdateInfo(version!, exeUrl, shaUrl);
             }
             return null;
         }

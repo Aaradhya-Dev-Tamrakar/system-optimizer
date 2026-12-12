@@ -40,12 +40,15 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: "10.0.x"
 
       - name: Build diagnostics companion
         run: dotnet build tools/WinGovernor.Diagnostics -c Release
 
+      - name: Verify win-x86 build
+        run: dotnet build WinGovernor.csproj -c Release -r win-x86 --self-contained false
+
       - name: Run tests
-        run: dotnet test tests/WinGovernor.Tests -c Release
+        run: |
+          dotnet test tests/WinGovernor.Tests -c Release
+          dotnet test tests/WinGovernor.Diagnostics.Tests -c Release

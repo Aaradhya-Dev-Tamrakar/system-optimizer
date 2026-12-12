@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using WinGovernor.Services;
 
@@ -7,12 +8,15 @@ namespace WinGovernor.Tests;
 
 public sealed class UpdateCheckTests
 {
-    private static async Task<string?> Check(string current, bool insider, string stable, string[] feed, string? withoutChecksum = null)
+    private static async Task<string?> Check(string current, bool insider, string stable, string[] feed,
+        string? withoutChecksum = null, string? withoutExe = null, Architecture architecture = Architecture.X64)
     {
-        var update = await UpdateService.CheckAsync(new HttpClient(new GitHub(stable, feed, withoutChecksum)), UpdateService.ParseTag(current)!, insider);
+        var update = await UpdateService.CheckAsync(new HttpClient(new GitHub(stable, feed, withoutChecksum, withoutExe)),
+            UpdateService.ParseTag(current)!, insider, architecture);
         if (update == null) return null;
         string version = UpdateService.Display(update.Version);
-        Assert.EndsWith($"/releases/download/v{version}/WinGovernor.exe", update.ExeUrl);
+        string expectedExe = architecture == Architecture.X86 ? "WinGovernor-x86.exe" : "WinGovernor.exe";
+        Assert.EndsWith($"/releases/download/v{version}/{expectedExe}", update.ExeUrl);
         Assert.Equal(update.ExeUrl + ".sha256", update.ShaUrl);
         return version;
     }
@@ -29,11 +33,20 @@ public sealed class UpdateCheckTests
         Assert.Equal(expected, await Check(current, insider, "v" + stable, ["v2.5.0.9", "v2.5.0.57", "v" + stable, "not-a-version"]));
 
     [Fact]
-    public async Task A_release_without_a_checksum_is_skipped()
+    public async Task A_release_without_a_checksum_or_executable_is_skipped()
     {
         Assert.Equal("2.5.0.9", await Check("2.5.0", insider: true, "v2.5.0", ["v2.5.0.57", "v2.5.0.9"], withoutChecksum: "v2.5.0.57"));
+        Assert.Equal("2.5.0.9", await Check("2.5.0", insider: true, "v2.5.0", ["v2.5.0.57", "v2.5.0.9"], withoutExe: "v2.5.0.57"));
         Assert.Null(await Check("2.5.0", insider: false, "v2.6.0", [], withoutChecksum: "v2.6.0"));
+        Assert.Null(await Check("2.5.0", insider: false, "v2.6.0", [], withoutExe: "v2.6.0"));
     }
+
+    [Theory]
+    [InlineData(Architecture.X64, "2.6.0")]
+    [InlineData(Architecture.X86, "2.6.0")]
+    [InlineData(Architecture.Arm64, null)]
+    public async Task Each_architecture_selects_its_own_asset_or_skips_if_unsupported(Architecture architecture, string? expected) =>
+        Assert.Equal(expected, await Check("2.5.0", insider: false, "v2.6.0", [], architecture: architecture));
 
     [Fact]
     public void Each_version_is_announced_once_and_nightlies_only_in_an_open_window()
@@ -73,7 +86,7 @@ public sealed class UpdateCheckTests
     public void Other_tags_are_ignored(string? tag) => Assert.Null(UpdateService.ParseTag(tag));
 
     /// <summary>Answers like github.com: /releases/latest redirects to the Stable tag, and the feed lists every release.</summary>
-    private sealed class GitHub(string stable, string[] feed, string? withoutChecksum) : HttpMessageHandler
+    private sealed class GitHub(string stable, string[] feed, string? withoutChecksum, string? withoutExe) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -84,7 +97,9 @@ public sealed class UpdateCheckTests
             else if (url.EndsWith("/releases.atom"))
                 resp.Content = new StringContent("<feed xmlns=\"http://www.w3.org/2005/Atom\">" +
                     string.Concat(feed.Select(t => $"<entry><id>tag:github.com,2008:Repository/1/{t}</id></entry>")) + "</feed>");
-            else if (withoutChecksum != null && url.Contains($"/{withoutChecksum}/"))
+            else if (withoutChecksum != null && url.Contains($"/{withoutChecksum}/") && url.EndsWith(".sha256"))
+                resp.StatusCode = HttpStatusCode.NotFound;
+            else if (withoutExe != null && url.Contains($"/{withoutExe}/") && url.EndsWith(".exe"))
                 resp.StatusCode = HttpStatusCode.NotFound;
             return Task.FromResult(resp);
         }

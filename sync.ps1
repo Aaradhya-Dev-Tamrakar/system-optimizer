@@ -270,7 +270,7 @@ try {
     # 2. .NET build and test verification gate
     if (-not $SkipBuild) {
         Write-Status -Message "Building and running the WinGovernor .NET tests..."
-        $relDir = Join-Path $RepoPath "bin\Release\net8.0-windows"
+        $relDir = Join-Path $RepoPath "bin\Release\net10.0-windows"
         if (Test-Path $relDir) {
             Get-ChildItem -Path $relDir -Filter "*.bak" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
             foreach ($f in @("WinGovernor.exe", "WinGovernor.dll")) {

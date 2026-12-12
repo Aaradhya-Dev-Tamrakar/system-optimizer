@@ -1,0 +1,131 @@
+name: Diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diagnostics.yml"
+      - "tools/WinGovernor.Diagnostics/**"
+      - "tests/WinGovernor.Diagnostics.Tests/**"
+      - "tests/test_diagnostics_cli.py"
+      - "LICENSE"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/diagnostics.yml"
+      - "tools/WinGovernor.Diagnostics/**"
+      - "tests/WinGovernor.Diagnostics.Tests/**"
+      - "tests/test_diagnostics_cli.py"
+      - "LICENSE"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Linux preview tag (diagnostics-linux-vX.Y.Z), or blank to verify only"
+        type: string
+        default: ""
+
+concurrency:
+  group: diagnostics-${{ github.event_name }}-${{ github.ref }}-${{ inputs.release_tag }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    name: Linux diagnostics (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            rid: linux-x64
+          - runner: ubuntu-24.04-arm
+            rid: linux-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test diagnostics
+        run: dotnet test tests/WinGovernor.Diagnostics.Tests -c Release
+      - name: Build the archive
+        env:
+          DIAGNOSTICS_RID: ${{ matrix.rid }}
+        run: |
+          dotnet publish tools/WinGovernor.Diagnostics -c Release -r "$DIAGNOSTICS_RID" \
+            --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=None -o "$RUNNER_TEMP/diagnostics"
+          cp LICENSE "$RUNNER_TEMP/diagnostics/"
+          mkdir -p "$RUNNER_TEMP/assets"
+          tar -czf "$RUNNER_TEMP/assets/WinGovernor.Diagnostics-$DIAGNOSTICS_RID.tar.gz" \
+            -C "$RUNNER_TEMP/diagnostics" WinGovernor.Diagnostics LICENSE
+          cd "$RUNNER_TEMP/assets"
+          archive="WinGovernor.Diagnostics-$DIAGNOSTICS_RID.tar.gz"
+          sha256sum "$archive" > "$archive.sha256"
+      - name: Verify and smoke-test the packaged CLI
+        env:
+          DIAGNOSTICS_RID: ${{ matrix.rid }}
+        run: |
+          mkdir "$RUNNER_TEMP/smoke"
+          archive="WinGovernor.Diagnostics-$DIAGNOSTICS_RID.tar.gz"
+          (
+            cd "$RUNNER_TEMP/assets"
+            sha256sum --check "$archive.sha256"
+            tar -xzf "$archive" -C "$RUNNER_TEMP/smoke"
+          )
+          export DIAGNOSTICS_EXE="$RUNNER_TEMP/smoke/WinGovernor.Diagnostics"
+          python3 -m unittest discover -s tests -p test_diagnostics_cli.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.rid }}
+          path: ${{ runner.temp }}/assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-linux:
+    name: Publish Linux preview
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_tag != ''
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: diagnostics-linux-*
+          merge-multiple: true
+      - name: Verify and publish Linux archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^diagnostics-linux-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Use a diagnostics-linux-vX.Y.Z tag."
+            exit 1
+          fi
+
+          assets=()
+          for rid in linux-x64 linux-arm64; do
+            archive="WinGovernor.Diagnostics-$rid.tar.gz"
+            sha256sum --check "$archive.sha256"
+            assets+=("$archive" "$archive.sha256")
+          done
+
+          existing_sha=$(git ls-remote --refs "https://github.com/$GH_REPO.git" "refs/tags/$RELEASE_TAG" | cut -f1)
+          if [[ -n "$existing_sha" && "$existing_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::The requested tag already points to another commit."
+            exit 1
+          fi
+
+          gh release create "$RELEASE_TAG" "${assets[@]}" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "WinGovernor Diagnostics for Linux (${RELEASE_TAG#diagnostics-linux-})" \
+            --notes 'Read-only memory, swap, and pressure diagnostics for Ubuntu 24.04 x64 and Arm64. Verify the SHA-256 checksum, extract the archive, and run `./WinGovernor.Diagnostics memory --json`.'

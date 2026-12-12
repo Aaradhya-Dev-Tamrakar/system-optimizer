@@ -186,12 +186,12 @@ git push origin v2.6.4
 
 ### Read-only diagnostics CLI and MCP
 
-Build the separate Windows console app with the .NET SDK. It runs as the
+Build the separate Windows console app with the .NET 10 SDK. It runs as the
 current user and can sample memory with the desktop app closed.
 
 ```powershell
 dotnet build tools/WinGovernor.Diagnostics -c Release
-$exe = (Resolve-Path tools/WinGovernor.Diagnostics/bin/Release/net8.0-windows/WinGovernor.Diagnostics.exe).Path
+$exe = (Resolve-Path tools/WinGovernor.Diagnostics/bin/Release/net10.0/WinGovernor.Diagnostics.exe).Path
 & $exe memory --json
 & $exe hangs --limit 10 --json
 ```
@@ -210,6 +210,24 @@ clients using JSON configuration require doubled backslashes in that path.
 The server exposes `get_memory_status` and `list_recent_hangs`, with the same
 structured results as the CLI. It uses stdout for the protocol and exits when
 the client closes stdin.
+
+#### Linux preview
+
+The [diagnostics previews](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases)
+include standalone archives for Ubuntu 24.04 x64 and Arm64. Choose the
+`linux-x64` or `linux-arm64` archive and its matching `.sha256` file. For
+example, on x64:
+
+```sh
+sha256sum --check WinGovernor.Diagnostics-linux-x64.tar.gz.sha256
+tar -xzf WinGovernor.Diagnostics-linux-x64.tar.gz
+./WinGovernor.Diagnostics memory --json
+```
+
+Run as your regular user. The command reports physical memory, available
+memory, swap usage, and the kernel's 10-second memory pressure averages.
+Unavailable readings appear as `null`. Watchdog history and MCP are
+available on Windows.
 
 ### Headless service debloat
 > Unlike the app, this script does not save your original settings, so it cannot be undone automatically. Use the app's tweaks instead unless you know you want it.

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "version": "X.Y.Z",
+  "candidateCommitSha": "<7-40-hex-commit-sha>",
+  "artifacts": {
+    "win-x64": {
+      "filename": "WinGovernor.exe",
+      "sha256": "<64-hex-sha256>"
+    },
+    "win-x86": {
+      "filename": "WinGovernor-x86.exe",
+      "sha256": "<64-hex-sha256>"
+    }
+  },
+  "evidence": [
+    {
+      "environmentType": "vm",
+      "environmentId": "win11-x64-vm",
+      "architecture": "x64",
+      "osEdition": "Windows 11 Pro",
+      "osBuild": "26100",
+      "artifactSha256": "<64-hex-sha256>",
+      "scenarios": [
+        "clean-install-acl",
+        "update-rollback",
+        "uninstall-revert",
+        "tweak-apply-revert",
+        "turbo-boost-recovery"
+      ],
+      "status": "pass",
+      "recoveryVerified": true,
+      "noCrashOrDataLoss": true,
+      "issueRef": "#141"
+    },
+    {
+      "environmentType": "physical",
+      "environmentId": "win11-x64-laptop-26300",
+      "architecture": "x64",
+      "osEdition": "Windows 11 Home Single Language",
+      "osBuild": "26300",
+      "artifactSha256": "<64-hex-sha256>",
+      "scenarios": [
+        "tweak-apply-revert",
+        "turbo-boost-recovery",
+        "hardware-skip"
+      ],
+      "status": "pass",
+      "recoveryVerified": true,
+      "noCrashOrDataLoss": true,
+      "issueRef": "#140"
+    }
+  ]
+}

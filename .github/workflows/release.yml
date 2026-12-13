@@ -6,6 +6,18 @@ on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Dispatch mode: nightly build or Stable Draft candidate"
+        type: choice
+        options:
+          - nightly
+          - candidate
+        default: nightly
+      candidate_version:
+        description: "Target X.Y.Z version when mode=candidate (defaults to WinGovernor.csproj)"
+        type: string
+        default: ""
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,6 +35,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       base: ${{ steps.plan.outputs.base }}
       nightly: ${{ steps.plan.outputs.nightly }}
+      candidate: ${{ steps.plan.outputs.candidate }}
       publish: ${{ steps.plan.outputs.publish }}
     steps:
       - name: Checkout code
@@ -33,12 +46,50 @@ jobs:
       - name: Plan the release
         id: plan
         shell: bash # fails the step if the script fails, despite the pipe
-        run: bash scripts/release-plan.sh | tee -a "$GITHUB_OUTPUT"
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_CANDIDATE_VERSION: ${{ inputs.candidate_version }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_MODE" = "candidate" ]; then
+            project=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' WinGovernor.csproj)
+            version="${INPUT_CANDIDATE_VERSION:-$project}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Candidate version '$version' must match X.Y.Z." >&2
+              exit 1
+            fi
+            if [ "$version" != "$project" ]; then
+              echo "::error::Candidate version '$version' does not match WinGovernor.csproj <Version> '$project'." >&2
+              exit 1
+            fi
+            base=$(git tag --merged HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+            printf '%s\n' "version=$version" "base=$base" "nightly=false" "candidate=true" "publish=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            bash scripts/release-plan.sh | tee -a "$GITHUB_OUTPUT"
+            echo "candidate=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python for Stable gate
+        if: steps.plan.outputs.publish == 'true' && steps.plan.outputs.nightly == 'false' && steps.plan.outputs.candidate == 'false'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gate Stable promotion on evidence manifest
+        if: steps.plan.outputs.publish == 'true' && steps.plan.outputs.nightly == 'false' && steps.plan.outputs.candidate == 'false'
+        run: |
+          python scripts/validation/release_gate.py verify-manifest \
+            --version "${{ steps.plan.outputs.version }}" \
+            --manifest "docs/testing/release-evidence/v${{ steps.plan.outputs.version }}.json" \
+            --csproj WinGovernor.csproj \
+            --matrix docs/testing/compatibility-matrix.json \
+            --base-ref "${{ steps.plan.outputs.base }}" \
+            --head-ref HEAD
 
   build:
     name: Test and build
     needs: plan
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && (needs.plan.outputs.nightly == 'true' || needs.plan.outputs.candidate == 'true')
     runs-on: windows-latest
     steps:
       - name: Checkout code
@@ -50,7 +101,9 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Verify
-        run: python scripts/verify.py
+        run: |
+          python scripts/verify.py
+          python -m unittest tests/test_recovery_kit.py tests/test_release_gate.py -v
 
       - name: Run tests
         run: |
@@ -79,35 +132,102 @@ jobs:
   publish:
     name: Publish
     needs: [plan, build]
+    if: >
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.plan.outputs.publish == 'true' &&
+      (
+        ((needs.plan.outputs.nightly == 'true' || needs.plan.outputs.candidate == 'true') && needs.build.result == 'success') ||
+        (needs.plan.outputs.nightly == 'false' && needs.plan.outputs.candidate == 'false' && needs.build.result == 'skipped')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - name: Download the build
+        if: needs.plan.outputs.nightly == 'true' || needs.plan.outputs.candidate == 'true'
         uses: actions/download-artifact@v4
         with:
           name: WinGovernor
 
       - name: Check the checksums
+        if: needs.plan.outputs.nightly == 'true' || needs.plan.outputs.candidate == 'true'
         run: |
           echo "$(cat win-x64/WinGovernor.exe.sha256)  win-x64/WinGovernor.exe" | sha256sum --check
           echo "$(cat win-x86/WinGovernor-x86.exe.sha256)  win-x86/WinGovernor-x86.exe" | sha256sum --check
 
-      - name: Publish the release
+      - name: Publish nightly or Draft candidate release
+        if: needs.plan.outputs.nightly == 'true' || needs.plan.outputs.candidate == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.plan.outputs.version }}
           BASE: ${{ needs.plan.outputs.base }}
           NIGHTLY: ${{ needs.plan.outputs.nightly }}
+          CANDIDATE: ${{ needs.plan.outputs.candidate }}
         run: |
           if [ "$NIGHTLY" = true ]; then
-            options=(--title "v$VERSION (nightly)" --prerelease --latest=false --target "$GITHUB_SHA")
-          else
-            options=(--title "v$VERSION" --latest --verify-tag)
+            gh release create "v$VERSION" \
+              win-x64/WinGovernor.exe win-x64/WinGovernor.exe.sha256 \
+              win-x86/WinGovernor-x86.exe win-x86/WinGovernor-x86.exe.sha256 \
+              --notes "[Code signing policy](https://github.com/$GH_REPO#code-signing-policy)" \
+              --generate-notes --notes-start-tag "$BASE" \
+              --title "v$VERSION (nightly)" --prerelease --latest=false --target "$GITHUB_SHA"
+          elif [ "$CANDIDATE" = true ]; then
+            existing_draft=$(gh api "repos/$GH_REPO/releases?per_page=50" --jq ".[] | select(.draft == true and .tag_name == \"v$VERSION\") | .id" | head -n 1 || true)
+            if [ -n "$existing_draft" ]; then
+              gh api -X DELETE "repos/$GH_REPO/releases/$existing_draft"
+            fi
+            gh release create "v$VERSION" \
+              win-x64/WinGovernor.exe win-x64/WinGovernor.exe.sha256 \
+              win-x86/WinGovernor-x86.exe win-x86/WinGovernor-x86.exe.sha256 \
+              --draft --title "v$VERSION (candidate)" --target "$GITHUB_SHA" \
+              --notes "Stable release candidate for v$VERSION. Validate these exact artifacts and commit docs/testing/release-evidence/v$VERSION.json before tagging."
           fi
-          gh release create "v$VERSION" \
-            win-x64/WinGovernor.exe win-x64/WinGovernor.exe.sha256 \
-            win-x86/WinGovernor-x86.exe win-x86/WinGovernor-x86.exe.sha256 \
-            --notes "[Code signing policy](https://github.com/$GH_REPO#code-signing-policy)" \
-            --generate-notes --notes-start-tag "$BASE" "${options[@]}"
+
+      - name: Checkout tag for Stable promotion verification
+        if: needs.plan.outputs.nightly == 'false' && needs.plan.outputs.candidate == 'false'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python for Stable artifact verification
+        if: needs.plan.outputs.nightly == 'false' && needs.plan.outputs.candidate == 'false'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify Draft candidate artifacts and promote Stable release
+        if: needs.plan.outputs.nightly == 'false' && needs.plan.outputs.candidate == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BASE: ${{ needs.plan.outputs.base }}
+        run: |
+          draft_id=$(gh api "repos/$GH_REPO/releases?per_page=50" --jq ".[] | select(.draft == true and .tag_name == \"v$VERSION\") | .id" | head -n 1)
+          if [ -z "$draft_id" ]; then
+            echo "::error::No Draft candidate release found for v$VERSION. Run Release workflow_dispatch (mode=candidate) and test its exact artifacts first." >&2
+            exit 1
+          fi
+
+          mkdir -p candidate-assets
+          gh api "repos/$GH_REPO/releases/$draft_id/assets" --jq '.[] | "\(.id)\t\(.name)"' | while IFS=$'\t' read -r asset_id asset_name; do
+            gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$asset_id" > "candidate-assets/$asset_name"
+          done
+
+          python scripts/validation/release_gate.py verify-manifest \
+            --version "$VERSION" \
+            --manifest "docs/testing/release-evidence/v$VERSION.json" \
+            --csproj WinGovernor.csproj \
+            --matrix docs/testing/compatibility-matrix.json \
+            --base-ref "$BASE" \
+            --head-ref HEAD \
+            --artifact-dir candidate-assets
+
+          gh api -X PATCH "repos/$GH_REPO/releases/$draft_id" \
+            -F draft=false \
+            -F prerelease=false \
+            -f make_latest=true \
+            -f tag_name="v$VERSION" \
+            -f name="v$VERSION"

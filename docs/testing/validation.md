@@ -29,7 +29,11 @@ Compare the OS baseline, WinGovernor running with automatic optimizations disabl
 
 For changes to optimization, startup, installation, or updates, require relevant VM and physical-device results for the Stable candidate. Match the published executable to the tested SHA-256. Hold promotion on an attributable crash, data loss, failed recovery, or unexpected persistent state change. Review any measurable regression before approval.
 
-Record the evidence in the release PR. The [release workflow](../../.github/workflows/release.yml) still publishes on a matching tag, so review the evidence before pushing the tag until an automated approval gate is implemented.
+Promotion is enforced automatically by [`scripts/validation/release_gate.py`](../../scripts/validation/release_gate.py) and [`.github/workflows/release.yml`](../../.github/workflows/release.yml):
+
+1. Build a hidden Draft candidate via `workflow_dispatch` (`mode=candidate`) so exact binaries are produced before testing.
+2. Record passing VM and physical-device evidence, approved SHA-256 digests, and matrix results in `docs/testing/release-evidence/vX.Y.Z.json` (see [release evidence guide](release-evidence/README.md) and [trust boundaries](../security/trust-boundaries.md)).
+3. Pushing tag `vX.Y.Z` verifies `release_gate.py` against both the evidence manifest and the downloaded Draft candidate binaries (`--artifact-dir`) before promoting the exact tested draft release. Missing or mismatched evidence or checksums fails the promotion gate.
 
 ## Local recovery and compatibility test kit
 

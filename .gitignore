@@ -43,3 +43,6 @@ $RECYCLE.BIN/
 
 # WPF markup-compile temp project left by interrupted builds
 *_wpftmp.csproj
+
+# Python test bytecode can contain absolute local paths
+__pycache__/

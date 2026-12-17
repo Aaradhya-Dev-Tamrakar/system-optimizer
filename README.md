@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Assets/icon.png" width="128" height="128" alt="WinGovernor logo" />
+  <img src="Assets/logo-animated.svg" width="128" height="128" alt="WinGovernor logo" />
 </p>
 
 # WinGovernor
@@ -275,7 +275,7 @@ system-optimizer/
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
 ├── WinGovernor.csproj            # net10.0-windows WPF, v2.6.4
-├── Assets/                       # App icon (ico/png) and logo.svg
+├── Assets/                       # App icon (ico/png), logo.svg, and logo-animated.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling
 │   └── ToggleSwitch.xaml(.cs)    # Themed toggle switch
@@ -306,9 +306,11 @@ system-optimizer/
 ├── Run-Optimization.bat          # Admin launcher for optimize-services.ps1
 ├── optimize-services.ps1         # Headless service debloat
 ├── SYSTEM_OPTIMIZATION_LOG.md    # Audit and tuning log
+├── docs/                         # Security trust boundaries, compatibility matrix & validation evidence
+├── tools/WinGovernor.Diagnostics/# Read-only diagnostics CLI and MCP server (Windows/Linux/macOS)
 ├── scripts/verify.py             # CI verification gate
 ├── scripts/release-plan.sh       # Picks the version the release workflow publishes
-├── tests/WinGovernor.Tests/      # xUnit tests: `dotnet test tests/WinGovernor.Tests`
+├── tests/                        # xUnit & Python tests (WinGovernor.Tests, WinGovernor.Diagnostics.Tests)
 ├── sync.bat / sync.ps1           # Build check, secret scan, commit and push
 └── .github/                      # CI and release workflows, issue and PR templates
 ```

@@ -40,9 +40,15 @@ Six processes averaged 2.48 seconds, about 2.34 times faster than one partitione
 
 ## Reproduce the traversal on Windows
 
-Run `preview.bat synthetic-fixture --workers 6` from this directory with a disposable local directory you control. Repeat with one worker. Run `python -m pytest -q test_preview.py` for an isolated example.
+Run `preview.bat synthetic-fixture --workers 6` from this directory with a disposable local directory you control. Repeat with one worker. Run `python -m pytest -q` here for the isolated tests.
 
-[The portable prototype](preview.py) retains the traversal and aggregate counting portions of the pilot. It omits the private ownership rules, aging analysis and machine-specific launchers. It prints counts and selected logical byte totals only. It reads directory metadata, skips sensitive name patterns and filters links and protected attributes. Name heuristics cannot guarantee detection of every secret. Use only synthetic fixtures without sensitive data or linked ancestors. No mutation mode exists.
+[The portable prototype](preview.py) retains the traversal and aggregate counting portions of the pilot. It omits the private ownership rules, aging analysis and machine-specific launchers. It prints counts and selected logical byte totals only. It reads directory metadata, skips sensitive name patterns and filters links and protected attributes. No mutation mode exists.
+
+### Exclusions
+
+It refuses a starting folder that is a network or device path, uses stream syntax, is reached through a link (mapped and `subst` drives count), is `Users` or a whole profile, lies under `AppData` (except `AppData\Local\Temp`), `ProgramData` or the Windows folder, or has, anywhere in its path below the drive or profile folder, a name the traversal would skip. Each folder is held open while listed, so it cannot be swapped for a link through its parents. Failures print counts or an error type, never a path.
+
+Name heuristics cannot guarantee detection of every secret, and they over-match: a folder such as `keyboard` is skipped because it contains `key`. Hard links are still counted more than once. Use only synthetic fixtures without sensitive data.
 
 ## Remaining work
 

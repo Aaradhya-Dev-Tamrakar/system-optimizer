@@ -42,6 +42,16 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test storage scan exclusions
+        run: |
+          python -m pip install pytest==9.1.1
+          python -m pytest -q dev-logs/storage-cleaner
+
       - name: Build diagnostics companion
         run: dotnet build tools/WinGovernor.Diagnostics -c Release
 

@@ -1,10 +1,12 @@
-"""Exclusion guarantees for preview.py (#154). Disposable fixtures only."""
+"""Safety guarantees for preview.py (#154, #161). Disposable fixtures only."""
 
 import ctypes
 import importlib.util
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
+from ctypes import wintypes
 from pathlib import Path, PureWindowsPath
 
 import pytest
@@ -44,6 +46,33 @@ def junction(link, target):
     import _winapi
 
     _winapi.CreateJunction(str(target), str(link))
+
+
+@contextmanager
+def unreadable(path):
+    everyone = "*S-1-1-0"
+    subprocess.run(["icacls", str(path), "/deny", f"{everyone}:(RD)"], check=True, capture_output=True)
+    try:
+        yield
+    finally:
+        subprocess.run(["icacls", str(path), "/remove:d", everyone], check=True, capture_output=True)
+
+
+def change_times(root):
+    """NTFS change time of every entry: moves on any write, even if undone, not on reads."""
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    times = {}
+    for path in [root, *root.rglob("*")]:
+        # Attribute access only, full sharing, and do not follow links.
+        handle = wintypes.HANDLE(kernel32.CreateFileW(str(path), 0x80, 7, None, 3, 0x02200000, None))
+        info = (ctypes.c_longlong * 5)()  # FILE_BASIC_INFO; ChangeTime is the fourth field
+        found = kernel32.GetFileInformationByHandleEx(handle, 0, info, ctypes.sizeof(info))
+        error = ctypes.get_last_error()
+        kernel32.CloseHandle(handle)
+        assert found, ctypes.WinError(error)
+        times[str(path.relative_to(root))] = info[3]
+    return times
 
 
 def assert_refused(result, root):
@@ -249,13 +278,8 @@ def test_encrypted_and_recall_entries_not_counted(root, monkeypatch, attribute):
 
 
 def test_access_failure_prints_no_path(root):
-    denied = folder(root / "locked")
-    everyone = "*S-1-1-0"
-    subprocess.run(["icacls", str(denied), "/deny", f"{everyone}:(RD)"], check=True, capture_output=True)
-    try:
+    with unreadable(folder(root / "locked")):
         result = scan(root)
-    finally:
-        subprocess.run(["icacls", str(denied), "/remove:d", everyone], check=True, capture_output=True)
     assert result.returncode == 1
     assert "'errors': 1" in result.stdout
     assert root.name not in result.stdout + result.stderr
@@ -277,3 +301,90 @@ def test_unexpected_error_prints_type_only(root):
     assert result.returncode == 1
     assert result.stderr.strip() == "scan failed: KeyError"
     assert root.name not in result.stdout + result.stderr
+
+
+def test_unreadable_entries_do_not_hide_the_rest(root):
+    locked = folder(root / "locked")
+    cache = folder(root / "cache")
+    with unreadable(locked), unreadable(cache / "a.bin"):
+        result = scan(root, "--workers", "6")
+        assert_refused(scan(locked), root)
+    # The unreadable file still counts: only its metadata is needed.
+    assert result.stdout.strip() == str({"cache_bytes": 3, "dirs": 2, "errors": 1, "files": 1})
+
+
+def test_profile_state_inside_fixture(root):
+    names = [
+        "Users", "AppData", "ProgramData", "Windows", "Profiles", "orchestrator-state",
+        "Login Data", "Cookies", "Sessions", "key4.db", "logins.json", ".ssh", ".aws", "$Recycle.Bin",
+    ]  # fmt: skip
+    for name in names:
+        folder(root / name / "cache")
+    children, stats = preview.inspect((str(root), None, None))
+    assert (children, dict(stats)) == ([], {"dirs": 1, "excluded": len(names)})
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [("removed", "errors"), ("became a file", "errors"), ("hidden", "excluded")],
+)
+def test_folder_changed_after_listing(root, change, expected):
+    target = root / "cache"
+    target.mkdir()
+    children, _ = preview.inspect((str(root), None, None))
+    if change == "hidden":
+        assert ctypes.windll.kernel32.SetFileAttributesW(str(target), 0x2)
+    else:
+        target.rmdir()
+        if change == "became a file":
+            target.write_bytes(b"abc")
+    found, stats = preview.inspect(children[0])
+    assert (found, dict(stats)) == ([], {expected: 1})
+
+
+def test_hard_link_counted_per_name(root):
+    # Known limit: #158 owns deduplication.
+    first = folder(root / "first") / "a.bin"
+    (root / "second").mkdir()
+    os.link(first, root / "second" / "b.bin")
+    with first.open("ab") as file:
+        file.write(b"x" * 100)
+    totals = [preview.inspect((str(root / name), None, "cache"))[1] for name in ("first", "second")]
+    assert [t["files"] for t in totals] == [1, 1]
+    assert totals[0]["cache_bytes"] == 103
+    # Windows refreshes a listing only for the name written through, so the
+    # other name may still show the old size.
+    assert totals[1]["cache_bytes"] in (3, 103)
+
+
+@pytest.mark.parametrize("workers", range(1, 7))
+def test_same_totals_and_no_writes_for_any_worker_count(root, workers):
+    start = root / "start"
+    # Names that only look like a cache or build folder stay unclassified.
+    folder(start / "src" / "cached")
+    folder(start / "src" / "build-tools")
+    (start / "src" / "cache").write_bytes(b"a file")
+    (start / "cache.py").write_bytes(b"source")
+    # Known limits: source kept in a cache folder (#153) and output inside a
+    # dependency (#158) are labelled by folder name alone.
+    folder(start / "Cache", b"x" * 10)
+    folder(start / "node_modules" / "pkg" / "dist", b"x" * 10_000)
+    # The outermost recognized folder decides the label.
+    folder(start / "app" / "dist" / "cache", b"x" * 100)
+    folder(start / ".venv" / "Lib" / "cache", b"x" * 1_000)
+    # Excluded: private names, even inside a cache, and links.
+    folder(start / "Cache" / "session")
+    folder(start / "users" / "me" / "cache")
+    folder(start / "browser" / "Profiles" / "x" / "cache")
+    junction(start / "link", folder(root / "outside" / "cache"))
+    (start / "pair" / "cache").mkdir(parents=True)
+    os.link(start / "Cache" / "a.bin", start / "pair" / "cache" / "b.bin")
+
+    before = change_times(root)
+    # Stray temporary or relative writes would land inside the fixture too.
+    env = {**os.environ, "TEMP": str(start), "TMP": str(start)}
+    result = scan(start, "--workers", str(workers), env=env, cwd=start)
+    assert change_times(root) == before
+    assert result.stdout.strip() == str(
+        {"build_bytes": 10_100, "cache_bytes": 20, "dirs": 17, "env_bytes": 1_000, "excluded": 4, "files": 9}
+    )

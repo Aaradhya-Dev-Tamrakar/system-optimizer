@@ -86,7 +86,6 @@ WinGovernor calls the NT memory manager directly:
 
 - **Working-set trim.** Calls `EmptyWorkingSet` on user and background processes. Protected system processes are skipped; the list lives in `Native/SystemProcessAllowlist.cs`.
 - **Standby-list purge.** Calls `NtSetSystemInformation(SystemMemoryListInformation)` with `MemoryPurgeStandbyList` and `MemoryPurgeLowPriorityStandbyList`.
-- **System working-set purge.** Sends `MemoryEmptyWorkingSets`.
 - **Auto-purge watchdog.** On by default. Every 15 s it checks the following shares of total RAM:
   - At 85% in use, it trims working sets and purges the standby cache.
   - Below 85% in use, it purges only the standby cache if standby reaches 20%, or if free RAM falls below 5% and standby holds at least 5%. These triggers require a valid standby reading.

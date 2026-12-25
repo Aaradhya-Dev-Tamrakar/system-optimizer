@@ -173,24 +173,6 @@ namespace WinGovernor.Services
             }
         }
 
-        public bool PurgeSystemWorkingSet()
-        {
-            try
-            {
-                NativeMethods.SetIncreasePrivilege(NativeMethods.SE_INCREASE_QUOTA_NAME);
-                int cmd = (int)NativeMethods.SYSTEM_MEMORY_LIST_COMMAND.MemoryEmptyWorkingSets;
-                uint result = NativeMethods.NtSetSystemInformation(
-                    NativeMethods.SystemMemoryListInformation,
-                    ref cmd,
-                    sizeof(int));
-                return result == 0;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
         public int OptimizeWorkingSets()
         {
             int currentPid = Environment.ProcessId;
@@ -250,9 +232,6 @@ namespace WinGovernor.Services
 
             // 2. Purge Standby List (ISLC / RAMMap technique)
             PurgeStandbyList();
-
-            // 3. Purge system working sets
-            PurgeSystemWorkingSet();
 
             var after = GetMemoryMetrics();
             ulong afterAvail = after.AvailableBytes;

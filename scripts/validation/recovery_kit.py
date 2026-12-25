@@ -42,6 +42,8 @@ STATUS_LABELS = {
 
 VOLATILE_PATHS = {
     "install.uninstallEntry.InstallDate",
+    "registry.winGovernorHkcu.values.PinTip",
+    "registry.winGovernorHkcu.values.AnnouncedUpdate",
 }
 
 SYNTHETIC_SHA_RE = re.compile(
@@ -95,12 +97,13 @@ def find_privacy_or_integrity_violations(text: str) -> list[str]:
 
 def _flatten(value: Any, prefix: str, out: dict[str, Any]) -> None:
     if isinstance(value, dict):
-        if not value:
+        children = {(f"{prefix}.{key}" if prefix else str(key)): value[key] for key in sorted(value)}
+        for volatile in VOLATILE_PATHS & children.keys():
+            del children[volatile]
+        if not children:
             out[prefix] = {}
-            return
-        for key in sorted(value.keys()):
-            child_prefix = f"{prefix}.{key}" if prefix else str(key)
-            _flatten(value[key], child_prefix, out)
+        for child_prefix, child in children.items():
+            _flatten(child, child_prefix, out)
     elif isinstance(value, list):
         if value and all(isinstance(item, dict) and "adapterIndex" in item for item in value):
             for item in sorted(value, key=lambda x: str(x["adapterIndex"])):
@@ -115,23 +118,30 @@ def _flatten(value: Any, prefix: str, out: dict[str, Any]) -> None:
         out[prefix] = value
 
 
-def extract_tracked_state(snapshot: dict[str, Any], include_process_count: bool = True) -> dict[str, Any]:
+def extract_tracked_state(snapshot: dict[str, Any]) -> dict[str, Any]:
     tracked: dict[str, Any] = {}
     for section in ("install", "registry", "services", "power"):
         if section in snapshot:
             _flatten(snapshot[section], section, tracked)
 
     runtime = snapshot.get("runtime") or {}
-    if include_process_count and "runningProcessCount" in runtime:
-        tracked["runtime.runningProcessCount"] = runtime["runningProcessCount"]
     if "crashLogLines" in runtime:
         tracked["runtime.crashLogLines"] = runtime["crashLogLines"]
     if "hangLogLines" in runtime:
         tracked["runtime.hangLogLines"] = runtime["hangLogLines"]
-
-    for volatile in VOLATILE_PATHS:
-        tracked.pop(volatile, None)
     return tracked
+
+
+def _is_windows_managed_change(key: str, before: Any, after: Any) -> bool:
+    """Windows changes these by itself, with or without WinGovernor installed."""
+    parts = key.split(".")
+    if len(parts) != 3 or parts[0] != "services":
+        return False
+    name, field = parts[1].lower(), parts[2]
+    if field == "status":
+        return name in ("bits", "dosvc", "edgeupdate")
+    # Automatic (2) <-> Manual (3) only, on services whose start type WinGovernor never writes.
+    return field == "startType" and name in ("bits", "dosvc") and {before, after} <= {2, 3}
 
 
 def compare_flat(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
@@ -142,7 +152,7 @@ def compare_flat(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str
         in_after = key in after
         b_val = before.get(key)
         a_val = after.get(key)
-        if not in_before or not in_after or b_val != a_val:
+        if not in_before or not in_after or (b_val != a_val and not _is_windows_managed_change(key, b_val, a_val)):
             deltas.append({"path": key, "before": b_val, "after": a_val})
     return deltas
 
@@ -160,19 +170,13 @@ def _scenario_allows(scenario: str, path: str) -> bool:
             return True
         if path.startswith("registry.winGovernorHkcu."):
             return True
-        if path == "runtime.runningProcessCount":
-            return True
     elif scenario == "upgrade-rollback":
         if path.startswith("install.") and path != "install.staleFiles":
-            return True
-        if path == "runtime.runningProcessCount":
             return True
     elif scenario == "uninstall-revert":
         if path.startswith("install.") and path != "install.staleFiles":
             return True
         if path.startswith("registry.winGovernorHkcu."):
-            return True
-        if path == "runtime.runningProcessCount":
             return True
     return False
 
@@ -392,7 +396,7 @@ def _expand_checkpoints(paths: list[str]) -> list[Path]:
     for raw in paths:
         p = Path(raw)
         if p.is_dir():
-            files.extend(sorted(p.glob("*.json")))
+            files.extend(sorted(p.glob("checkpoint-*.json")))
         elif p.is_file():
             files.append(p)
         else:
@@ -422,7 +426,8 @@ def cmd_endurance_check(args: argparse.Namespace) -> int:
     hang_delta = int(last_rt.get("hangLogLines", 0)) - int(first_rt.get("hangLogLines", 0))
 
     in_use_mb_samples: list[float] = []
-    diag_hang_counts: list[int] = []
+    diag_hang_sets: list[set[tuple[Any, Any]]] = []
+    not_running: list[str] = []
     intermediate_paused_leaks: list[str] = []
 
     for cp_path, snap in snapshots:
@@ -431,18 +436,17 @@ def cmd_endurance_check(args: argparse.Namespace) -> int:
         if isinstance(mem, dict) and isinstance(mem.get("inUseBytes"), (int, float)):
             in_use_mb_samples.append(float(mem["inUseBytes"]) / (1024.0 * 1024.0))
         hangs = rt.get("diagnosticsHangs")
-        if isinstance(hangs, dict):
-            if isinstance(hangs.get("count"), int):
-                diag_hang_counts.append(hangs["count"])
-            elif isinstance(hangs.get("hangs"), list):
-                diag_hang_counts.append(len(hangs["hangs"]))
+        if isinstance(hangs, dict) and hangs.get("status") != "unavailable" and isinstance(hangs.get("records"), list):
+            diag_hang_sets.append({(r.get("timestamp"), r.get("pid")) for r in hangs["records"]})
+        if int(rt.get("runningProcessCount") or 0) < 1:
+            not_running.append(cp_path.name)
 
         paused = ((snap.get("registry") or {}).get("winGovernorHklm") or {}).get("pausedServices") or []
         if paused:
             intermediate_paused_leaks.append(f"{cp_path.name}: {paused}")
 
-    flat_first = extract_tracked_state(first, include_process_count=False)
-    flat_last = extract_tracked_state(last, include_process_count=False)
+    flat_first = extract_tracked_state(first)
+    flat_last = extract_tracked_state(last)
     state_drift = compare_flat(flat_first, flat_last)
 
     failures: list[str] = []
@@ -450,10 +454,17 @@ def cmd_endurance_check(args: argparse.Namespace) -> int:
         failures.append(f"crash.log increased by {crash_delta} line(s) during endurance run.")
     if hang_delta > 0:
         failures.append(f"hung_process_log.jsonl increased by {hang_delta} line(s) during endurance run.")
-    if diag_hang_counts and max(diag_hang_counts) > min(diag_hang_counts):
-        failures.append(
-            f"Diagnostics hang count increased from {min(diag_hang_counts)} to {max(diag_hang_counts)}."
-        )
+    # Compare record identities: the CLI returns only the newest few, so their count stops growing.
+    new_hangs = set().union(*diag_hang_sets[1:]) - diag_hang_sets[0] if diag_hang_sets else set()
+    if new_hangs:
+        failures.append(f"Diagnostics recorded {len(new_hangs)} new hang(s) during endurance run.")
+    if not_running:
+        failures.append(f"WinGovernor was not running at checkpoint(s): {', '.join(not_running)}")
+    if args.max_memory_growth_mb is not None and not all(
+        isinstance(((snap.get("runtime") or {}).get("diagnosticsMemory") or {}).get("inUseBytes"), (int, float))
+        for snap in (first, last)
+    ):
+        failures.append("Memory growth gate needs inUseBytes in the first and last checkpoints (-DiagnosticsExe).")
 
     last_paused = ((last.get("registry") or {}).get("winGovernorHklm") or {}).get("pausedServices") or []
     if last_paused:

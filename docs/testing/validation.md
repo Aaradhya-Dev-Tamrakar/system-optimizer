@@ -45,6 +45,8 @@ The validation kit lives under [`scripts/validation/`](../../scripts/validation/
 | `scripts/validation/Run-RecoveryRehearsal.ps1` | Guided harness for `-Mode SnapshotRehearsal`, `-Mode InterruptedOps`, and `-Mode Endurance`. Refuses mutating modes without `-AllowSystemMutation` and blocks physical hosts unless `-ForcePhysicalHost` is passed. |
 | `scripts/validation/recovery_kit.py` | Verifies snapshot restoration (`rehearse-snapshot`), recovery and post-reboot diffs (`diff`), progressive endurance checkpoints (`endurance-check`), coverage ledger (`matrix`), and sanitized PR reports (`render-evidence`). |
 
+`endurance-check` requires WinGovernor to be running at every checkpoint, and `--max-memory-growth-mb` requires memory samples (`-DiagnosticsExe`). A directory argument reads only `checkpoint-*.json`. Status changes of BITS, DoSvc and edgeupdate, and Automatic/Manual start type changes of BITS and DoSvc, are not counted as drift because Windows makes them by itself.
+
 ### Hypervisor options
 
 - **Windows 11 Pro / Enterprise:** Use Hyper-V (`Restore-VMSnapshot`).

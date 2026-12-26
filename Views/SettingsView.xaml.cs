@@ -92,6 +92,25 @@ namespace WinGovernor.Views
                 }
 
                 bool isInsider = TelemetryService.Current.Insider;
+                if (App.IsPortableSession)
+                {
+                    ToggleAutoUpdate.IsEnabled = false;
+                    ToggleAutoUpdate.IsChecked = false;
+                    TxtAutoUpdateNote.Text = "Install WinGovernor in Program Files to enable automatic updates.";
+                }
+                else if (isInsider)
+                {
+                    ToggleAutoUpdate.IsEnabled = false;
+                    ToggleAutoUpdate.IsChecked = false;
+                    TxtAutoUpdateNote.Text = "Automatic updates apply only to verified Stable releases.";
+                }
+                else
+                {
+                    ToggleAutoUpdate.IsEnabled = true;
+                    ToggleAutoUpdate.IsChecked = AppPreferences.AutoUpdate;
+                    TxtAutoUpdateNote.Text = "Silently installs verified Stable releases while idle in the tray.";
+                }
+
                 TxtUpdateChannel.Text = isInsider ? "Insider" : "Stable";
                 TxtUpdateChannelNote.Text = isInsider
                     ? "Receiving nightly Insider builds."
@@ -155,6 +174,15 @@ namespace WinGovernor.Views
             if (_isRefreshing || App.IsPortableSession) return;
             OnStartWithWindowsRequested?.Invoke(e.NewValue);
             Refresh();
+        }
+
+        private void ToggleAutoUpdate_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)
+        {
+            if (_isRefreshing || App.IsPortableSession || TelemetryService.Current.Insider) return;
+            AppPreferences.AutoUpdate = e.NewValue;
+            OnStatusNotification?.Invoke(e.NewValue
+                ? "Automatic Stable updates enabled while idle in the tray."
+                : "Automatic updates disabled. Use the title-bar button to update manually.");
         }
 
         private void BtnJoinInsider_Click(object sender, RoutedEventArgs e)

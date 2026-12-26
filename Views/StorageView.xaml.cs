@@ -30,6 +30,7 @@ namespace WinGovernor.Views
         private readonly StorageInventoryEngine _engine = new();
         private readonly ObservableCollection<ClassificationRow> _rows = new();
         private CancellationTokenSource? _activeScanCts;
+        public bool IsScanning => _activeScanCts != null;
         private bool _isScanning;
 
         public StorageView()

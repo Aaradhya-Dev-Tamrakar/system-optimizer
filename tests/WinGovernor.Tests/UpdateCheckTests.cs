@@ -85,6 +85,96 @@ public sealed class UpdateCheckTests
     [InlineData("v2.5.0-beta")]
     public void Other_tags_are_ignored(string? tag) => Assert.Null(UpdateService.ParseTag(tag));
 
+    [Theory]
+    [InlineData(true, false, false, true, true, false, false, false, false, "v2.6.6", 0, true)]
+    [InlineData(true, false, false, true, true, false, false, false, false, "v2.6.6", 1, true)]
+    [InlineData(true, false, false, true, true, false, false, false, false, "v2.6.6", 2, false)]   // loop breaker
+    [InlineData(false, false, false, true, true, false, false, false, false, "v2.6.6", 0, false)]  // toggle off
+    [InlineData(true, true, false, true, true, false, false, false, false, "v2.6.6", 0, false)]    // insider channel
+    [InlineData(true, false, false, true, true, false, false, false, false, "v2.6.6.1", 0, false)] // nightly version
+    [InlineData(true, false, true, true, true, false, false, false, false, "v2.6.6", 0, false)]    // portable session
+    [InlineData(true, false, false, false, true, false, false, false, false, "v2.6.6", 0, false)]  // unmanaged install
+    [InlineData(true, false, false, true, false, false, false, false, false, "v2.6.6", 0, false)]  // unprotected ACL
+    [InlineData(true, false, false, true, true, true, false, false, false, "v2.6.6", 0, false)]    // dev build
+    [InlineData(true, false, false, true, true, false, true, false, false, "v2.6.6", 0, false)]    // window open
+    [InlineData(true, false, false, true, true, false, false, true, false, "v2.6.6", 0, false)]    // turbo boost active
+    [InlineData(true, false, false, true, true, false, false, false, true, "v2.6.6", 0, false)]    // storage scan running
+    public void CanAutoUpdate_enforces_all_safety_guards(
+        bool autoUpdateEnabled,
+        bool insider,
+        bool isPortableSession,
+        bool isManagedExecutable,
+        bool isProtectedExecutable,
+        bool isDevBuild,
+        bool windowOpen,
+        bool turboBoostActive,
+        bool storageScanRunning,
+        string targetTag,
+        int failedAttempts,
+        bool expected)
+    {
+        bool actual = UpdateService.CanAutoUpdate(
+            autoUpdateEnabled,
+            insider,
+            isPortableSession,
+            isManagedExecutable,
+            isProtectedExecutable,
+            isDevBuild,
+            windowOpen,
+            turboBoostActive,
+            storageScanRunning,
+            UpdateService.ParseTag(targetTag)!,
+            failedAttempts);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void AutoUpdate_failure_counter_tracks_per_version_and_clears()
+    {
+        string keyPath = $@"Software\WinGovernor.Tests\{Guid.NewGuid():N}";
+        var v266 = UpdateService.ParseTag("v2.6.6")!;
+        var v267 = UpdateService.ParseTag("v2.6.7")!;
+        try
+        {
+            Assert.Equal(0, UpdateService.GetAutoUpdateFailures(Registry.CurrentUser, keyPath, v266));
+            Assert.Equal(1, UpdateService.RecordAutoUpdateFailure(Registry.CurrentUser, keyPath, v266));
+            Assert.Equal(2, UpdateService.RecordAutoUpdateFailure(Registry.CurrentUser, keyPath, v266));
+            Assert.Equal(2, UpdateService.GetAutoUpdateFailures(Registry.CurrentUser, keyPath, v266));
+            Assert.Equal(0, UpdateService.GetAutoUpdateFailures(Registry.CurrentUser, keyPath, v267));
+
+            Assert.Equal(1, UpdateService.RecordAutoUpdateFailure(Registry.CurrentUser, keyPath, v267));
+            Assert.Equal(1, UpdateService.GetAutoUpdateFailures(Registry.CurrentUser, keyPath, v267));
+
+            UpdateService.ClearAutoUpdateFailures(Registry.CurrentUser, keyPath);
+            Assert.Equal(0, UpdateService.GetAutoUpdateFailures(Registry.CurrentUser, keyPath, v267));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false);
+        }
+    }
+
+    [Fact]
+    public void PendingUpdatedNotice_is_consumed_once_and_relaunch_args_match_mode()
+    {
+        string keyPath = $@"Software\WinGovernor.Tests\{Guid.NewGuid():N}";
+        try
+        {
+            Assert.Null(UpdateService.ConsumePendingUpdatedNotice(Registry.CurrentUser, keyPath));
+            UpdateService.SetPendingUpdatedNotice(Registry.CurrentUser, keyPath, UpdateService.ParseTag("v2.6.6")!);
+            Assert.Equal("2.6.6", UpdateService.ConsumePendingUpdatedNotice(Registry.CurrentUser, keyPath));
+            Assert.Null(UpdateService.ConsumePendingUpdatedNotice(Registry.CurrentUser, keyPath));
+
+            Assert.Equal("--replace --autostart", UpdateService.BuildRelaunchArguments(silent: true));
+            Assert.Equal("--replace", UpdateService.BuildRelaunchArguments(silent: false));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(keyPath, throwOnMissingSubKey: false);
+        }
+    }
+
     /// <summary>Answers like github.com: /releases/latest redirects to the Stable tag, and the feed lists every release.</summary>
     private sealed class GitHub(string stable, string[] feed, string? withoutChecksum, string? withoutExe) : HttpMessageHandler
     {

@@ -1,6 +1,6 @@
 # WinGovernor Trust Boundaries
 
-Part of [#143](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/143). WinGovernor runs elevated on Windows (`requireAdministrator` in [`app.manifest`](../../app.manifest)) to purge standby memory, control Windows services, and write system tweaks. The boundaries below separate administrator-owned state from standard-user and network inputs.
+Part of [#143](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/143). WinGovernor runs elevated on Windows (`requireAdministrator` in [`app.manifest`](../../app.manifest)) to purge standby memory, control Windows services, and write system tweaks. The boundaries below separate administrator-owned state from standard-user and network inputs.
 
 ## 1. Installer and Self-Installer
 
@@ -15,7 +15,7 @@ Part of [#143](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/
 - **Files:** [`Services/UpdateService.cs`](../../Services/UpdateService.cs), [`.github/workflows/release.yml`](../../.github/workflows/release.yml)
 - **Transport and architecture matching:** Queries GitHub Releases over HTTPS and selects `WinGovernor.exe` (`x64`) or `WinGovernor-x86.exe` (`x86`) via `RuntimeInformation.ProcessArchitecture`. Unsupported architectures return no update.
 - **Checksum enforcement:** Both the architecture binary and its `.sha256` asset must return HTTP `2xx` on `HEAD` before an update is offered. Staged downloads are verified with `SHA256.HashDataAsync` before `ManagedInstall.ProtectStagedExecutable` copies the protected owner and ACL onto the replacement binary.
-- **User agency and code signing:** Updates never download or swap automatically in the background; the user triggers installation explicitly. Authenticode signing to eliminate SmartScreen unknown-publisher warnings is tracked in [#86](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/86).
+- **User agency and code signing:** Updates never download or swap automatically in the background; the user triggers installation explicitly. Authenticode signing to eliminate SmartScreen unknown-publisher warnings is tracked in [#86](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/86).
 
 ## 3. Startup, Tweaks, and Recovery
 

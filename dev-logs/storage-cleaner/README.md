@@ -1,6 +1,6 @@
 # Windows storage pilot
 
-[Tracking issue #151](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/151) covers this historical experiment. WinGovernor has no cleanup action from this pilot. No files were deleted. The public record omits paths, profile identifiers, raw logs, inventory fingerprints and per-profile measurements.
+[Tracking issue #151](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/151) covers this historical experiment. WinGovernor has no cleanup action from this pilot. No files were deleted. The public record omits paths, profile identifiers, raw logs, inventory fingerprints and per-profile measurements.
 
 ## What the scans showed
 
@@ -52,13 +52,13 @@ Name heuristics cannot guarantee detection of every secret, and they over-match:
 
 ## Remaining work
 
-- [#152](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/152) Implement the six-process storage inventory engine
-- [#153](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/153) Classify storage by application and distinguish source folders from caches
-- [#154](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/154) Enforce storage scan exclusions for secrets and protected state
-- [#155](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/155) Design reviewed cleanup manifests, quarantine and rollback
-- [#156](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/156) Validate application backup cache exclusions on disposable fixtures
-- [#157](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/157) Identify unused Python environments without relying on age alone
-- [#158](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/158) Detect redundant build outputs and duplicate files
-- [#159](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/159) Add a read-only storage view to WinGovernor
-- [#160](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/160) Benchmark deterministic scanning against live Fleet orchestration
-- [#161](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/161) Build storage safety regression tests and Windows fixtures
+- [#152](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/152) Implement the six-process storage inventory engine
+- [#153](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/153) Classify storage by application and distinguish source folders from caches
+- [#154](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/154) Enforce storage scan exclusions for secrets and protected state
+- [#155](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/155) Design reviewed cleanup manifests, quarantine and rollback
+- [#156](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/156) Validate application backup cache exclusions on disposable fixtures
+- [#157](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/157) Identify unused Python environments without relying on age alone
+- [#158](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/158) Detect redundant build outputs and duplicate files
+- [#159](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/159) Add a read-only storage view to WinGovernor
+- [#160](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/160) Benchmark deterministic scanning against live Fleet orchestration
+- [#161](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/161) Build storage safety regression tests and Windows fixtures

@@ -67,7 +67,7 @@
         $shaAsset = 'WinGovernor-x86.exe.sha256'
     }
     $tmp = Join-Path $dir ("WinGovernor-{0}.new" -f [guid]::NewGuid())
-    $base = 'https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/latest/download'
+    $base = 'https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/latest/download'
     Write-Host "Installing the latest WinGovernor ($exeAsset) to $dir ..."
     try {
         Invoke-WebRequest "$base/$exeAsset" -OutFile $tmp -UseBasicParsing
@@ -199,7 +199,7 @@
         New-ItemProperty -Path $uninstallKey -Name 'InstallDate' -Value (Get-Date).ToString('yyyyMMdd') -PropertyType String -Force | Out-Null
     }
 
-    Write-Host 'Privacy policy: https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/blob/main/PRIVACY.md'
+    Write-Host 'Privacy policy: https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/blob/main/PRIVACY.md'
     Write-Host 'To uninstall: Settings > Apps > Installed apps -> WinGovernor'
     Write-Host 'Installed. Launching WinGovernor from its Start Menu shortcut.'
     # --replace: a copy already running from this path would otherwise stay open on the old version.

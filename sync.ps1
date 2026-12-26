@@ -3,7 +3,7 @@
 Safely sync the WinGovernor repository, verify build, detect secrets, and commit with smart conventional messaging.
 
 .DESCRIPTION
-Automated synchronization workflow for system-optimizer (WinGovernor):
+Automated synchronization workflow for WinGovernor:
 1. Verifies Git repository and active branch.
 2. Pulls remote updates with --rebase and --autostash if remote origin exists.
 3. Optionally builds the app and runs the .NET test suite via dotnet test.

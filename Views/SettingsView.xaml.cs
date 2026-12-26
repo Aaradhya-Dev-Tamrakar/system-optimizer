@@ -17,6 +17,7 @@ namespace WinGovernor.Views
         public event Action<bool>? OnMinimizeToTrayChanged;
         public event Action<bool>? OnStartWithWindowsRequested;
         public event Action? OnJoinInsiderRequested;
+        public event Action? OnLeaveInsiderRequested;
 
         public SettingsView(
             RamOptimizerService ramOptimizer,
@@ -102,7 +103,7 @@ namespace WinGovernor.Views
                 {
                     ToggleAutoUpdate.IsEnabled = false;
                     ToggleAutoUpdate.IsChecked = false;
-                    TxtAutoUpdateNote.Text = "Automatic updates apply only to verified Stable releases.";
+                    TxtAutoUpdateNote.Text = "Automatic updates apply only to verified Stable releases. Return to Stable to re-enable.";
                 }
                 else
                 {
@@ -115,7 +116,11 @@ namespace WinGovernor.Views
                 TxtUpdateChannelNote.Text = isInsider
                     ? "Receiving nightly Insider builds."
                     : "Receiving verified Stable releases.";
-                BtnJoinInsider.Visibility = isInsider ? Visibility.Collapsed : Visibility.Visible;
+                BtnJoinInsider.Visibility = Visibility.Visible;
+                BtnJoinInsider.Content = isInsider ? "Return to Stable" : "Join Insider";
+                System.Windows.Automation.AutomationProperties.SetName(
+                    BtnJoinInsider,
+                    isInsider ? "Return to Stable update channel" : "Join Insider update channel");
 
                 // Automation & Watchdogs
                 ToggleAutoCleanRam.IsChecked = _ramOptimizer.AutoCleanEnabled;
@@ -162,7 +167,14 @@ namespace WinGovernor.Views
         private void ToggleMinimizeToTray_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
             if (_isRefreshing) return;
-            AppPreferences.MinimizeToTray = e.NewValue;
+            if (!AppPreferences.TrySetMinimizeToTray(Microsoft.Win32.Registry.CurrentUser, AppPreferences.DefaultKeyPath, e.NewValue))
+            {
+                _isRefreshing = true;
+                ToggleMinimizeToTray.IsChecked = !e.NewValue;
+                _isRefreshing = false;
+                OnStatusNotification?.Invoke("▲ Could not save Minimize to tray preference to the registry.");
+                return;
+            }
             OnMinimizeToTrayChanged?.Invoke(e.NewValue);
             OnStatusNotification?.Invoke(e.NewValue
                 ? "Window will minimize to the system tray."
@@ -179,7 +191,14 @@ namespace WinGovernor.Views
         private void ToggleAutoUpdate_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
             if (_isRefreshing || App.IsPortableSession || TelemetryService.Current.Insider) return;
-            AppPreferences.AutoUpdate = e.NewValue;
+            if (!AppPreferences.TrySetAutoUpdate(Microsoft.Win32.Registry.CurrentUser, AppPreferences.DefaultKeyPath, e.NewValue))
+            {
+                _isRefreshing = true;
+                ToggleAutoUpdate.IsChecked = !e.NewValue;
+                _isRefreshing = false;
+                OnStatusNotification?.Invoke("▲ Could not save Automatic updates preference to the registry.");
+                return;
+            }
             OnStatusNotification?.Invoke(e.NewValue
                 ? "Automatic Stable updates enabled while idle in the tray."
                 : "Automatic updates disabled. Use the title-bar button to update manually.");
@@ -187,6 +206,11 @@ namespace WinGovernor.Views
 
         private void BtnJoinInsider_Click(object sender, RoutedEventArgs e)
         {
+            if (TelemetryService.Current.Insider)
+            {
+                OnLeaveInsiderRequested?.Invoke();
+                return;
+            }
             OnJoinInsiderRequested?.Invoke();
         }
 

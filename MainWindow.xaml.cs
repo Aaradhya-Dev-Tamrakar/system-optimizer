@@ -79,10 +79,12 @@ namespace WinGovernor
             _storageView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnJoinInsiderRequested += InsiderOverlay.Open;
+            _feedbackView.OnChannelOrConsentChanged += () => _settingsView.Refresh();
             _settingsView.OnStatusNotification += (msg) => ShowNotification(msg);
             _settingsView.OnMinimizeToTrayChanged += SyncMinimizeToTrayCheck;
             _settingsView.OnStartWithWindowsRequested += ApplyStartWithWindows;
             _settingsView.OnJoinInsiderRequested += InsiderOverlay.Open;
+            _settingsView.OnLeaveInsiderRequested += LeaveInsider;
             SyncMinimizeToTrayCheck(AppPreferences.MinimizeToTray);
             IsVisibleChanged += (s, e) => { AskConsentIfNeeded(); OfferCrashReport(); OfferPinTip(); };
 
@@ -314,6 +316,7 @@ namespace WinGovernor
                     _isSyncingStartupCheck = true;
                     ChkStartWithWindows.IsChecked = enabledNow;
                     _isSyncingStartupCheck = false;
+                    if (MainContent.Content == _settingsView) _settingsView.Refresh();
                 });
             });
             _isSyncingStartupCheck = false;
@@ -368,6 +371,15 @@ namespace WinGovernor
             _feedbackView.Load();
             _settingsView.Refresh();
             ShowNotification("You are on the Insider channel. Nightly builds are offered as updates.");
+            _ = CheckForUpdatesAsync(interactive: false);
+        }
+
+        private void LeaveInsider()
+        {
+            TelemetryService.Current.SetInsider(false);
+            _feedbackView.Load();
+            _settingsView.Refresh();
+            ShowNotification("You are back on the Stable channel. Sharing is still on.");
             _ = CheckForUpdatesAsync(interactive: false);
         }
 
@@ -661,14 +673,31 @@ namespace WinGovernor
             System.Windows.Automation.AutomationProperties.SetName(BtnUpdate, label);
         }
 
+        private bool IsIdleForAutoUpdate() =>
+            !(IsVisible && WindowState != WindowState.Minimized)
+            && _turboBoost.ActiveProfile == BoostProfile.None
+            && !_storageView.IsScanning;
+
         /// <summary>Quiet mode marks the download button and announces each version once; interactive mode reports every outcome and offers to install.</summary>
         private async Task CheckForUpdatesAsync(bool interactive)
         {
             if (!BtnUpdate.IsEnabled) return; // a check, its question or a download is already running
             BtnUpdate.IsEnabled = false;
+            object? previousToolTip = BtnUpdate.ToolTip;
+            bool checkedInsider = TelemetryService.Current.Insider;
+            if (interactive)
+            {
+                BtnUpdate.ToolTip = "Checking for updates...";
+                ShowNotification("Checking for updates...");
+            }
             try
             {
-                var update = await UpdateService.CheckAsync(TelemetryService.Current.Insider);
+                var update = await UpdateService.CheckAsync(checkedInsider);
+                if (UpdateService.ShouldDiscardCheckResult(checkedInsider, TelemetryService.Current.Insider))
+                {
+                    _updateTimer.Interval = UpdateRetry;
+                    return;
+                }
                 _updateTimer.Interval = UpdateInterval;
                 ShowUpdateDot(update == null ? null : UpdateService.Display(update.Version));
                 if (update == null)
@@ -681,31 +710,46 @@ namespace WinGovernor
                 if (!interactive)
                 {
                     bool windowOpen = IsVisible && WindowState != WindowState.Minimized;
+                    bool turboBoostActive = _turboBoost.ActiveProfile != BoostProfile.None;
+                    bool storageScanRunning = _storageView.IsScanning;
                     string? currentExe = Environment.ProcessPath;
                     bool isManaged = !string.IsNullOrWhiteSpace(currentExe) && ManagedInstall.IsManagedExecutable(currentExe);
                     bool isProtected = isManaged && ManagedInstall.IsProtectedExecutable(currentExe!);
                     bool isDevBuild = !string.IsNullOrWhiteSpace(currentExe) && System.IO.File.Exists(System.IO.Path.ChangeExtension(currentExe, ".dll"));
                     int failedAttempts = UpdateService.GetAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath, update.Version);
+                    bool autoUpdateEnabled = AppPreferences.AutoUpdate;
 
                     if (UpdateService.CanAutoUpdate(
-                        autoUpdateEnabled: AppPreferences.AutoUpdate,
-                        insider: TelemetryService.Current.Insider,
+                        autoUpdateEnabled: autoUpdateEnabled,
+                        insider: checkedInsider,
                         isPortableSession: App.IsPortableSession,
                         isManagedExecutable: isManaged,
                         isProtectedExecutable: isProtected,
                         isDevBuild: isDevBuild,
                         windowOpen: windowOpen,
-                        turboBoostActive: _turboBoost.ActiveProfile != BoostProfile.None,
-                        storageScanRunning: _storageView.IsScanning,
+                        turboBoostActive: turboBoostActive,
+                        storageScanRunning: storageScanRunning,
                         targetVersion: update.Version,
                         failedAttemptsForVersion: failedAttempts))
                     {
                         try
                         {
-                            await UpdateService.InstallAsync(update, progress: null, silent: true);
+                            await UpdateService.InstallAsync(update, progress: null, silent: true, canProceed: IsIdleForAutoUpdate);
                             UpdateService.ClearAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath);
                             _trayManager?.Dispose();
                             Application.Current.Shutdown();
+                            return;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            _updateTimer.Interval = UpdateRetry;
+                            return;
+                        }
+                        catch (UpdateRelaunchException ex)
+                        {
+                            UpdateService.ClearAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath);
+                            System.Diagnostics.Debug.WriteLine($"[AutoUpdate] Post-swap relaunch failed for v{version}: {ex}");
+                            _trayManager?.Notify($"WinGovernor v{version} installed", "Restart WinGovernor to finish updating.");
                             return;
                         }
                         catch (Exception ex)
@@ -715,6 +759,21 @@ namespace WinGovernor
                             _updateTimer.Interval = UpdateRetry;
                             if (failures < UpdateService.MaxAutoUpdateAttempts) return;
                         }
+                    }
+                    else if (UpdateService.IsTransientlyDeferred(
+                        autoUpdateEnabled: autoUpdateEnabled,
+                        insider: checkedInsider,
+                        isPortableSession: App.IsPortableSession,
+                        isManagedExecutable: isManaged,
+                        isProtectedExecutable: isProtected,
+                        isDevBuild: isDevBuild,
+                        windowOpen: windowOpen,
+                        turboBoostActive: turboBoostActive,
+                        storageScanRunning: storageScanRunning,
+                        targetVersion: update.Version,
+                        failedAttemptsForVersion: failedAttempts))
+                    {
+                        _updateTimer.Interval = UpdateRetry;
                     }
 
                     if (!UpdateService.ShouldAnnounce(update.Version, windowOpen)) return;
@@ -742,6 +801,12 @@ namespace WinGovernor
                 _trayManager?.Dispose();
                 Application.Current.Shutdown();
             }
+            catch (UpdateRelaunchException ex)
+            {
+                UpdateService.ClearAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath);
+                if (interactive) ShowNotification($"Update installed — restart WinGovernor to finish ({ex.InnerException?.Message ?? ex.Message}).");
+                System.Diagnostics.Debug.WriteLine($"[Update] {ex}");
+            }
             catch (Exception ex)
             {
                 if (interactive) ShowNotification($"▲ Update failed: {ex.Message}");
@@ -750,6 +815,8 @@ namespace WinGovernor
             }
             finally
             {
+                if (interactive && BtnUpdate.ToolTip as string == "Checking for updates...")
+                    BtnUpdate.ToolTip = previousToolTip;
                 BtnUpdate.IsEnabled = true;
             }
         }

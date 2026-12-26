@@ -93,4 +93,13 @@ public sealed class AppPreferencesTests : IDisposable
         Assert.Equal(2, options.MaxWorkers);
         Assert.Equal(TimeSpan.FromSeconds(90), options.WorkerTimeout);
     }
+
+    [Fact]
+    public void TrySet_helpers_report_success_and_persist()
+    {
+        Assert.True(AppPreferences.TrySetMinimizeToTray(Registry.CurrentUser, _testKeyPath, false));
+        Assert.True(AppPreferences.TrySetAutoUpdate(Registry.CurrentUser, _testKeyPath, false));
+        Assert.False(AppPreferences.GetMinimizeToTray(Registry.CurrentUser, _testKeyPath));
+        Assert.False(AppPreferences.GetAutoUpdate(Registry.CurrentUser, _testKeyPath));
+    }
 }

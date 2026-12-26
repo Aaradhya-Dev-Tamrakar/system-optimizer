@@ -14,6 +14,7 @@ namespace WinGovernor.Views
 
         public event System.Action<string>? OnStatusNotification;
         public event System.Action? OnJoinInsiderRequested;
+        public event System.Action? OnChannelOrConsentChanged;
 
         public FeedbackView()
         {
@@ -57,6 +58,7 @@ namespace WinGovernor.Views
             bool health = ToggleHealth.IsChecked, leavesInsider = !health && TelemetryService.Current.Insider;
             TelemetryService.Current.SetConsent(health, health && ToggleNames.IsChecked);
             Load();
+            OnChannelOrConsentChanged?.Invoke();
             OnStatusNotification?.Invoke(health ? "Sharing is on." : "Sharing is off. Anything waiting to be sent was deleted."
                 + (leavesInsider ? " You are back on the Stable channel." : ""));
         }
@@ -70,6 +72,7 @@ namespace WinGovernor.Views
             }
             TelemetryService.Current.SetInsider(false);
             Load();
+            OnChannelOrConsentChanged?.Invoke();
             OnStatusNotification?.Invoke("You are back on the Stable channel. Sharing is still on.");
         }
 

@@ -17,6 +17,12 @@ namespace WinGovernor.Services
 {
     public record UpdateInfo(Version Version, string ExeUrl, string ShaUrl);
 
+    /// <summary>Thrown when the executable swap succeeded on disk, but relaunching the new process failed.</summary>
+    internal sealed class UpdateRelaunchException : Exception
+    {
+        public UpdateRelaunchException(string message, Exception innerException) : base(message, innerException) { }
+    }
+
     /// <summary>Checks GitHub Releases for a newer WinGovernor.exe and swaps it in place of the running exe.</summary>
     public static class UpdateService
     {
@@ -136,6 +142,32 @@ namespace WinGovernor.Services
             && !storageScanRunning
             && failedAttemptsForVersion < MaxAutoUpdateAttempts;
 
+        /// <summary>True when an eligible Stable auto-update is blocked only by transient user activity.</summary>
+        internal static bool IsTransientlyDeferred(
+            bool autoUpdateEnabled,
+            bool insider,
+            bool isPortableSession,
+            bool isManagedExecutable,
+            bool isProtectedExecutable,
+            bool isDevBuild,
+            bool windowOpen,
+            bool turboBoostActive,
+            bool storageScanRunning,
+            Version targetVersion,
+            int failedAttemptsForVersion) =>
+            autoUpdateEnabled
+            && !insider
+            && targetVersion.Revision == 0
+            && !isPortableSession
+            && isManagedExecutable
+            && isProtectedExecutable
+            && !isDevBuild
+            && (windowOpen || turboBoostActive || storageScanRunning)
+            && failedAttemptsForVersion < MaxAutoUpdateAttempts;
+
+        internal static bool ShouldDiscardCheckResult(bool checkedInsider, bool currentInsider) =>
+            checkedInsider != currentInsider;
+
         internal static int GetAutoUpdateFailures(RegistryKey root, string keyPath, Version version)
         {
             try
@@ -201,7 +233,7 @@ namespace WinGovernor.Services
             silent ? "--replace --autostart" : "--replace";
 
         /// <summary>Downloads and verifies the update, swaps it with the running exe and starts it. The caller must then shut down.</summary>
-        public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null, bool silent = false)
+        public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null, bool silent = false, Func<bool>? canProceed = null)
         {
             string current = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the running exe.");
             bool managedInstall = ManagedInstall.IsManagedExecutable(current);
@@ -220,6 +252,9 @@ namespace WinGovernor.Services
             {
                 await DownloadAsync(Http, update.ExeUrl, staged, progress, TimeSpan.FromSeconds(30));
 
+                if (canProceed != null && !canProceed())
+                    throw new OperationCanceledException("Update deferred because the app is no longer idle.");
+
                 string actual;
                 await using (var fs = File.OpenRead(staged))
                 {
@@ -229,6 +264,9 @@ namespace WinGovernor.Services
                     throw new InvalidDataException("Downloaded update failed its SHA-256 check.");
                 if (managedInstall)
                     ManagedInstall.ProtectStagedExecutable(staged);
+
+                if (canProceed != null && !canProceed())
+                    throw new OperationCanceledException("Update deferred because the app is no longer idle.");
 
                 // A running exe can be renamed but not overwritten.
                 File.Move(current, backup, overwrite: true);
@@ -256,10 +294,10 @@ namespace WinGovernor.Services
                 // --autostart: quiet auto-updates relaunch minimized in the tray instead of opening the window.
                 Process.Start(new ProcessStartInfo { FileName = current, Arguments = BuildRelaunchArguments(silent), UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(current)! });
             }
-            catch
+            catch (Exception ex)
             {
-                if (silent) ConsumePendingUpdatedNotice(Registry.CurrentUser, DefaultKeyPath);
-                throw;
+                // The swap already succeeded on disk; keep PendingUpdatedNotice and report a relaunch error, not a failed install.
+                throw new UpdateRelaunchException("Update installed, but WinGovernor could not relaunch automatically. Restart WinGovernor to finish.", ex);
             }
         }
 

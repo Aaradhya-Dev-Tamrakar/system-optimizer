@@ -175,6 +175,53 @@ public sealed class UpdateCheckTests
         }
     }
 
+    [Theory]
+    [InlineData(true, false, false, true, true, false, true, false, false, "v2.6.7", 0, true)]   // window open -> transient
+    [InlineData(true, false, false, true, true, false, false, true, false, "v2.6.7", 0, true)]   // boost active -> transient
+    [InlineData(true, false, false, true, true, false, false, false, true, "v2.6.7", 0, true)]   // scan running -> transient
+    [InlineData(true, false, false, true, true, false, false, false, false, "v2.6.7", 0, false)] // already idle -> not deferred
+    [InlineData(false, false, false, true, true, false, true, false, false, "v2.6.7", 0, false)] // opt-out -> permanent
+    [InlineData(true, true, false, true, true, false, true, false, false, "v2.6.7", 0, false)]   // insider -> permanent
+    [InlineData(true, false, true, true, true, false, true, false, false, "v2.6.7", 0, false)]   // portable -> permanent
+    [InlineData(true, false, false, true, true, false, true, false, false, "v2.6.7", 2, false)]  // loop broken -> permanent
+    public void IsTransientlyDeferred_distinguishes_busy_state_from_permanent_blocks(
+        bool autoUpdateEnabled,
+        bool insider,
+        bool isPortableSession,
+        bool isManagedExecutable,
+        bool isProtectedExecutable,
+        bool isDevBuild,
+        bool windowOpen,
+        bool turboBoostActive,
+        bool storageScanRunning,
+        string targetTag,
+        int failedAttempts,
+        bool expected)
+    {
+        bool actual = UpdateService.IsTransientlyDeferred(
+            autoUpdateEnabled,
+            insider,
+            isPortableSession,
+            isManagedExecutable,
+            isProtectedExecutable,
+            isDevBuild,
+            windowOpen,
+            turboBoostActive,
+            storageScanRunning,
+            UpdateService.ParseTag(targetTag)!,
+            failedAttempts);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    public void ShouldDiscardCheckResult_detects_channel_changes(bool checkedInsider, bool currentInsider, bool expected) =>
+        Assert.Equal(expected, UpdateService.ShouldDiscardCheckResult(checkedInsider, currentInsider));
+
     /// <summary>Answers like github.com: /releases/latest redirects to the Stable tag, and the feed lists every release.</summary>
     private sealed class GitHub(string stable, string[] feed, string? withoutChecksum, string? withoutExe) : HttpMessageHandler
     {

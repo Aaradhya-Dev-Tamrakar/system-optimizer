@@ -26,10 +26,10 @@ Run the same command to migrate an older installation. It replaces your WinGover
 
 Or download the exe directly:
 
-- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.6)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.6/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
-- **32-bit Windows 10 (e.g., college-lab PCs):** **[WinGovernor-x86.exe (v2.6.6)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.6/WinGovernor-x86.exe)** (self-contained 32-bit build; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/138))
+- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.7)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.7/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
+- **32-bit Windows 10 (e.g., college-lab PCs):** **[WinGovernor-x86.exe (v2.6.7)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.7/WinGovernor-x86.exe)** (self-contained 32-bit build; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/138))
 
-- Release notes: [v2.6.6](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/tag/v2.6.6)
+- Release notes: [v2.6.7](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/tag/v2.6.7)
 - **Requirements:** Windows 10 version 1607 (build 14393) or later, or Windows 11. Administrator approval is required for optimization, service control, and installation (standard-user diagnostics live separately in `WinGovernor.Diagnostics`).
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
@@ -194,11 +194,11 @@ dotnet publish WinGovernor.csproj -c Release -r win-x86 --self-contained true -p
 - **Stable:** set `<Version>` in `WinGovernor.csproj`, merge to `main`, then push the matching tag. Do not create the release by hand; the workflow does it and would fail if one exists.
 
 ```powershell
-git tag v2.6.6 origin/main
+git tag v2.6.7 origin/main
 ```
 
 ```powershell
-git push origin v2.6.6
+git push origin v2.6.7
 ```
 
 ### Read-only diagnostics CLI and MCP
@@ -280,7 +280,7 @@ WinGovernor/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net10.0-windows WPF, v2.6.6
+├── WinGovernor.csproj            # net10.0-windows WPF, v2.6.7
 ├── Assets/                       # App icon (ico/png), logo.svg, and logo-animated.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling

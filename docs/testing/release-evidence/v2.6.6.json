@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "version": "2.6.6",
+  "candidateCommitSha": "f45d84f52b2b659d681f5719666aecb710b9f32d",
+  "artifacts": {
+    "win-x64": {
+      "filename": "WinGovernor.exe",
+      "sha256": "3cae51a0d69c7e20b193641e09d1fdce20cd721a3bc4c0ba5628461800327a49"
+    },
+    "win-x86": {
+      "filename": "WinGovernor-x86.exe",
+      "sha256": "1dceb469974f12b1be5f03f00654ebff4936e9cc07a89c9331130049287fa218"
+    }
+  },
+  "evidence": [
+    {
+      "environmentType": "vm",
+      "environmentId": "win11-x64-vm",
+      "architecture": "x64",
+      "osEdition": "Windows 11 Pro",
+      "osBuild": "26300.9457",
+      "artifactSha256": "3cae51a0d69c7e20b193641e09d1fdce20cd721a3bc4c0ba5628461800327a49",
+      "testedAtUtc": "2026-12-26T15:52:58Z",
+      "scenarios": [
+        "clean-install-acl",
+        "autostart-sign-in",
+        "update-rollback",
+        "tweak-apply-revert",
+        "turbo-boost-recovery",
+        "hardware-skip",
+        "telemetry-consent-privacy"
+      ],
+      "smokeChecks": {
+        "autoUpdateToggle": true,
+        "quietUninstallExitCode": 0,
+        "diagnosticsCli": "skipped_not_bundled"
+      },
+      "status": "pass",
+      "recoveryVerified": true,
+      "noCrashOrDataLoss": true,
+      "issueRef": "#141"
+    },
+    {
+      "environmentType": "physical",
+      "environmentId": "win11-x64-laptop-26300",
+      "architecture": "x64",
+      "osEdition": "Windows 11 Home Single Language",
+      "osBuild": "26300.10251",
+      "artifactSha256": "3cae51a0d69c7e20b193641e09d1fdce20cd721a3bc4c0ba5628461800327a49",
+      "testedAtUtc": "2026-12-26T15:46:08Z",
+      "scenarios": [
+        "tweak-apply-revert",
+        "turbo-boost-recovery",
+        "hardware-skip",
+        "telemetry-consent-privacy"
+      ],
+      "smokeChecks": {
+        "autoUpdatePortableGuard": true,
+        "diagnosticsCli": "skipped_not_bundled"
+      },
+      "status": "pass",
+      "recoveryVerified": true,
+      "noCrashOrDataLoss": true,
+      "issueRef": "#140"
+    }
+  ]
+}

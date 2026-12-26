@@ -5,6 +5,7 @@ using WinGovernor.Views;
 
 namespace WinGovernor.Tests;
 
+[Collection("WPF")]
 public sealed class SettingsViewTests
 {
     [Fact]
@@ -25,7 +26,7 @@ public sealed class SettingsViewTests
             AppPreferences.StorageWorkerTimeoutSeconds = 180;
             hung.AutoKillTimeoutSeconds = 45;
 
-            RunOnStaThread(() =>
+            WpfTestHost.Run(() =>
             {
                 var view = new SettingsView(ram, cpu, hung, startup);
                 Assert.NotNull(view);
@@ -40,30 +41,5 @@ public sealed class SettingsViewTests
             AppPreferences.StorageWorkerTimeoutSeconds = origWorkerTimeout;
             hung.AutoKillTimeoutSeconds = origHungTimeout;
         }
-    }
-
-    private static void RunOnStaThread(Action action)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                StorageViewTests.EnsureWpfApp();
-                SynchronizationContext.SetSynchronizationContext(
-                    new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-                action();
-            }
-            catch (Exception ex)
-            {
-                failure = ex;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure != null)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 }

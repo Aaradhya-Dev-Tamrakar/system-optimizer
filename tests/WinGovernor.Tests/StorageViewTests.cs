@@ -10,10 +10,9 @@ using WinGovernor.Views;
 
 namespace WinGovernor.Tests;
 
+[Collection("WPF")]
 public sealed class StorageViewTests : IDisposable
 {
-    private static readonly object AppLock = new();
-    private static bool _appInitialized;
     private readonly string _root;
 
     public StorageViewTests()
@@ -48,7 +47,7 @@ public sealed class StorageViewTests : IDisposable
     [Fact]
     public void Controls_support_keyboard_navigation_accessibility_and_have_no_destructive_buttons()
     {
-        RunOnStaThread(() =>
+        WpfTestHost.Run(() =>
         {
             var view = new StorageView();
 
@@ -81,8 +80,6 @@ public sealed class StorageViewTests : IDisposable
                 foreach (string word in forbidden)
                     Assert.DoesNotContain(word, label, StringComparison.OrdinalIgnoreCase);
             }
-
-            return Task.CompletedTask;
         });
     }
 
@@ -97,7 +94,7 @@ public sealed class StorageViewTests : IDisposable
 
         string[] before = SnapshotFixture(_root);
 
-        RunOnStaThread(async () =>
+        WpfTestHost.RunAsync(async () =>
         {
             var view = new StorageView();
             await view.RunPreviewScanAsync(_root, new StorageScanOptions { MaxWorkers = 1 });
@@ -138,7 +135,7 @@ public sealed class StorageViewTests : IDisposable
             AppPreferences.SetStorageWorkerTimeoutSeconds(Registry.CurrentUser, testKey, 60);
             StorageScanOptions options = AppPreferences.BuildScanOptions(Registry.CurrentUser, testKey);
 
-            RunOnStaThread(async () =>
+            WpfTestHost.RunAsync(async () =>
             {
                 var view = new StorageView();
                 await view.RunPreviewScanAsync(proj, options);
@@ -150,49 +147,6 @@ public sealed class StorageViewTests : IDisposable
         finally
         {
             Registry.CurrentUser.DeleteSubKeyTree(testKey, throwOnMissingSubKey: false);
-        }
-    }
-
-    private static void RunOnStaThread(Func<Task> action)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                EnsureWpfApp();
-                SynchronizationContext.SetSynchronizationContext(
-                    new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-                Task task = action();
-                var frame = new DispatcherFrame();
-                task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-                task.GetAwaiter().GetResult();
-            }
-            catch (Exception ex)
-            {
-                failure = ex;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure != null)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
-    }
-
-    internal static void EnsureWpfApp()
-    {
-        lock (AppLock)
-        {
-            if (_appInitialized && Application.Current != null) return;
-            if (Application.Current == null)
-            {
-                var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                app.InitializeComponent();
-            }
-            _appInitialized = true;
         }
     }
 

@@ -48,7 +48,7 @@ Run `preview.bat synthetic-fixture --workers 6` from this directory with a dispo
 
 It refuses a starting folder that is a network or device path, uses stream syntax, is reached through a link (mapped and `subst` drives count), is `Users` or a whole profile, lies under `AppData` (except `AppData\Local\Temp`), `ProgramData` or the Windows folder, or has, anywhere in its path below the drive or profile folder, a name the traversal would skip. Each folder is held open while listed, so it cannot be swapped for a link through its parents. Failures print counts or an error type, never a path.
 
-Name heuristics cannot guarantee detection of every secret, and they over-match: a folder such as `keyboard` is skipped because it contains `key`. Hard links are still counted more than once. Use only synthetic fixtures without sensitive data.
+Name heuristics cannot guarantee detection of every secret, and they over-match: a folder such as `keyboard` is skipped because it contains `key`. Hard links are still counted once per name, and a name other than the one last written through can show an old size. Labels come from folder names alone, so source kept in a folder named `cache` is counted as cache. Use only synthetic fixtures without sensitive data.
 
 ## Remaining work
 

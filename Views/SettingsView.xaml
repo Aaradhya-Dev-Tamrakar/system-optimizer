@@ -153,11 +153,11 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                            <TextBlock x:Name="TxtMaxWorkers" DockPanel.Dock="Right" Text="6 workers" FontSize="12" FontWeight="SemiBold"
+                            <TextBlock x:Name="TxtMaxWorkers" DockPanel.Dock="Right" Text="3 workers" FontSize="12" FontWeight="SemiBold"
                                        FontFamily="Cascadia Code, Consolas, Courier New" Foreground="{DynamicResource TextPrimary}"/>
                             <StackPanel>
                                 <TextBlock Text="Max worker processes" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
-                                <TextBlock Text="Parallel read-only scanner processes used by Storage preview (1–6)."
+                                <TextBlock Text="Parallel read-only scanner processes used by Storage preview (1–6, default 3)."
                                            FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </DockPanel>

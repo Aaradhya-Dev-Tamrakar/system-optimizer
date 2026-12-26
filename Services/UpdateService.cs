@@ -90,9 +90,15 @@ namespace WinGovernor.Services
         /// <summary>Stable reads "2.1.0"; a nightly keeps its fourth number, "2.1.0.57".</summary>
         public static string Display(Version v) => v.ToString(v.Revision > 0 ? 4 : 3);
 
+        internal const string DefaultKeyPath = @"Software\WinGovernor";
+        internal const string AutoUpdateAttemptVersionValueName = "AutoUpdateAttemptVersion";
+        internal const string AutoUpdateAttemptCountValueName = "AutoUpdateAttemptCount";
+        internal const string PendingUpdatedNoticeValueName = "PendingUpdatedNotice";
+        internal const int MaxAutoUpdateAttempts = 2;
+
         /// <summary>True the first time a version should be announced. A nightly never interrupts someone who has the window closed.</summary>
         public static bool ShouldAnnounce(Version version, bool windowOpen) =>
-            ShouldAnnounce(Registry.CurrentUser, @"Software\WinGovernor", version, windowOpen);
+            ShouldAnnounce(Registry.CurrentUser, DefaultKeyPath, version, windowOpen);
 
         internal static bool ShouldAnnounce(RegistryKey root, string keyPath, Version version, bool windowOpen)
         {
@@ -105,8 +111,97 @@ namespace WinGovernor.Services
             return true;
         }
 
+        /// <summary>True only when silent background auto-update is safe to run right now.</summary>
+        internal static bool CanAutoUpdate(
+            bool autoUpdateEnabled,
+            bool insider,
+            bool isPortableSession,
+            bool isManagedExecutable,
+            bool isProtectedExecutable,
+            bool isDevBuild,
+            bool windowOpen,
+            bool turboBoostActive,
+            bool storageScanRunning,
+            Version targetVersion,
+            int failedAttemptsForVersion) =>
+            autoUpdateEnabled
+            && !insider
+            && targetVersion.Revision == 0
+            && !isPortableSession
+            && isManagedExecutable
+            && isProtectedExecutable
+            && !isDevBuild
+            && !windowOpen
+            && !turboBoostActive
+            && !storageScanRunning
+            && failedAttemptsForVersion < MaxAutoUpdateAttempts;
+
+        internal static int GetAutoUpdateFailures(RegistryKey root, string keyPath, Version version)
+        {
+            try
+            {
+                using var key = root.OpenSubKey(keyPath);
+                if (key == null) return 0;
+                if (key.GetValue(AutoUpdateAttemptVersionValueName) as string != Display(version)) return 0;
+                return key.GetValue(AutoUpdateAttemptCountValueName) is int count && count > 0 ? count : 0;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        internal static int RecordAutoUpdateFailure(RegistryKey root, string keyPath, Version version)
+        {
+            string target = Display(version);
+            int next = GetAutoUpdateFailures(root, keyPath, version) + 1;
+            using var key = root.CreateSubKey(keyPath);
+            key.SetValue(AutoUpdateAttemptVersionValueName, target, RegistryValueKind.String);
+            key.SetValue(AutoUpdateAttemptCountValueName, next, RegistryValueKind.DWord);
+            return next;
+        }
+
+        internal static void ClearAutoUpdateFailures(RegistryKey root, string keyPath)
+        {
+            try
+            {
+                using var key = root.OpenSubKey(keyPath, writable: true);
+                if (key == null) return;
+                key.DeleteValue(AutoUpdateAttemptVersionValueName, throwOnMissingValue: false);
+                key.DeleteValue(AutoUpdateAttemptCountValueName, throwOnMissingValue: false);
+            }
+            catch
+            {
+            }
+        }
+
+        internal static void SetPendingUpdatedNotice(RegistryKey root, string keyPath, Version version)
+        {
+            using var key = root.CreateSubKey(keyPath);
+            key.SetValue(PendingUpdatedNoticeValueName, Display(version), RegistryValueKind.String);
+        }
+
+        internal static string? ConsumePendingUpdatedNotice(RegistryKey root, string keyPath)
+        {
+            try
+            {
+                using var key = root.OpenSubKey(keyPath, writable: true);
+                if (key?.GetValue(PendingUpdatedNoticeValueName) is not string version || string.IsNullOrWhiteSpace(version))
+                    return null;
+                key.DeleteValue(PendingUpdatedNoticeValueName, throwOnMissingValue: false);
+                return version;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        internal static string BuildRelaunchArguments(bool silent) =>
+            silent ? "--replace --autostart" : "--replace";
+
         /// <summary>Downloads and verifies the update, swaps it with the running exe and starts it. The caller must then shut down.</summary>
-        public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null)
+        public static async Task InstallAsync(UpdateInfo update, IProgress<int>? progress = null, bool silent = false)
         {
             string current = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the running exe.");
             bool managedInstall = ManagedInstall.IsManagedExecutable(current);
@@ -152,8 +247,20 @@ namespace WinGovernor.Services
                 try { File.Delete(staged); } catch { }
             }
 
-            // --replace: the new copy must close this one instead of handing off to it.
-            Process.Start(new ProcessStartInfo { FileName = current, Arguments = "--replace", UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(current)! });
+            if (silent)
+                SetPendingUpdatedNotice(Registry.CurrentUser, DefaultKeyPath, update.Version);
+
+            try
+            {
+                // --replace: the new copy must close this one instead of handing off to it.
+                // --autostart: quiet auto-updates relaunch minimized in the tray instead of opening the window.
+                Process.Start(new ProcessStartInfo { FileName = current, Arguments = BuildRelaunchArguments(silent), UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(current)! });
+            }
+            catch
+            {
+                if (silent) ConsumePendingUpdatedNotice(Registry.CurrentUser, DefaultKeyPath);
+                throw;
+            }
         }
 
         private const int Connections = 8, Attempts = 5;

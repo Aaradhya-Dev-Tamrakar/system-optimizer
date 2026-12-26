@@ -59,6 +59,20 @@
 
                     <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
 
+                    <!-- Auto-update -->
+                    <DockPanel Margin="0,0,0,14">
+                        <controls:ToggleSwitch x:Name="ToggleAutoUpdate" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleAutoUpdate_CheckedChanged"
+                                               AutomationProperties.Name="Automatic updates"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Automatic updates" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="TxtAutoUpdateNote" Text="Silently installs verified Stable releases while idle in the tray."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
+
                     <!-- Update channel -->
                     <DockPanel>
                         <Button x:Name="BtnJoinInsider" DockPanel.Dock="Right" Content="Join Insider" Style="{StaticResource SecondaryButton}"

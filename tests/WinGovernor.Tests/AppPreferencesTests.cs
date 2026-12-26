@@ -23,6 +23,7 @@ public sealed class AppPreferencesTests : IDisposable
     public void Defaults_apply_when_registry_values_are_missing()
     {
         Assert.True(AppPreferences.GetMinimizeToTray(Registry.CurrentUser, _testKeyPath));
+        Assert.True(AppPreferences.GetAutoUpdate(Registry.CurrentUser, _testKeyPath));
         Assert.Equal(AppPreferences.DefaultStorageMaxWorkers, AppPreferences.GetStorageMaxWorkers(Registry.CurrentUser, _testKeyPath));
         Assert.Equal(AppPreferences.DefaultTimeoutSeconds, AppPreferences.GetStorageWorkerTimeoutSeconds(Registry.CurrentUser, _testKeyPath));
     }
@@ -65,15 +66,19 @@ public sealed class AppPreferencesTests : IDisposable
     public void Preferences_round_trip_in_registry()
     {
         AppPreferences.SetMinimizeToTray(Registry.CurrentUser, _testKeyPath, false);
+        AppPreferences.SetAutoUpdate(Registry.CurrentUser, _testKeyPath, false);
         AppPreferences.SetStorageMaxWorkers(Registry.CurrentUser, _testKeyPath, 2);
         AppPreferences.SetStorageWorkerTimeoutSeconds(Registry.CurrentUser, _testKeyPath, 240);
 
         Assert.False(AppPreferences.GetMinimizeToTray(Registry.CurrentUser, _testKeyPath));
+        Assert.False(AppPreferences.GetAutoUpdate(Registry.CurrentUser, _testKeyPath));
         Assert.Equal(2, AppPreferences.GetStorageMaxWorkers(Registry.CurrentUser, _testKeyPath));
         Assert.Equal(240, AppPreferences.GetStorageWorkerTimeoutSeconds(Registry.CurrentUser, _testKeyPath));
 
         AppPreferences.SetMinimizeToTray(Registry.CurrentUser, _testKeyPath, true);
+        AppPreferences.SetAutoUpdate(Registry.CurrentUser, _testKeyPath, true);
         Assert.True(AppPreferences.GetMinimizeToTray(Registry.CurrentUser, _testKeyPath));
+        Assert.True(AppPreferences.GetAutoUpdate(Registry.CurrentUser, _testKeyPath));
     }
 
     [Fact]

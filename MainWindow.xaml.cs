@@ -261,6 +261,10 @@ namespace WinGovernor
             {
                 _trayManager = new TrayIconManager(this);
                 _trayManager.Initialize();
+                if (UpdateService.ConsumePendingUpdatedNotice(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath) is { } updatedVersion)
+                {
+                    _trayManager.Notify($"Updated to WinGovernor v{updatedVersion}", "WinGovernor updated automatically in the background.");
+                }
                 _trayManager.OnQuickCleanRequested += () => BtnQuickClean_Click(this, new RoutedEventArgs());
                 _trayManager.OnNotificationClicked += () =>
                 {
@@ -669,6 +673,7 @@ namespace WinGovernor
                 ShowUpdateDot(update == null ? null : UpdateService.Display(update.Version));
                 if (update == null)
                 {
+                    UpdateService.ClearAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath);
                     if (interactive) ShowNotification($"You're on the latest version (v{TelemetryService.AppVersion()}).");
                     return;
                 }
@@ -676,6 +681,42 @@ namespace WinGovernor
                 if (!interactive)
                 {
                     bool windowOpen = IsVisible && WindowState != WindowState.Minimized;
+                    string? currentExe = Environment.ProcessPath;
+                    bool isManaged = !string.IsNullOrWhiteSpace(currentExe) && ManagedInstall.IsManagedExecutable(currentExe);
+                    bool isProtected = isManaged && ManagedInstall.IsProtectedExecutable(currentExe!);
+                    bool isDevBuild = !string.IsNullOrWhiteSpace(currentExe) && System.IO.File.Exists(System.IO.Path.ChangeExtension(currentExe, ".dll"));
+                    int failedAttempts = UpdateService.GetAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath, update.Version);
+
+                    if (UpdateService.CanAutoUpdate(
+                        autoUpdateEnabled: AppPreferences.AutoUpdate,
+                        insider: TelemetryService.Current.Insider,
+                        isPortableSession: App.IsPortableSession,
+                        isManagedExecutable: isManaged,
+                        isProtectedExecutable: isProtected,
+                        isDevBuild: isDevBuild,
+                        windowOpen: windowOpen,
+                        turboBoostActive: _turboBoost.ActiveProfile != BoostProfile.None,
+                        storageScanRunning: _storageView.IsScanning,
+                        targetVersion: update.Version,
+                        failedAttemptsForVersion: failedAttempts))
+                    {
+                        try
+                        {
+                            await UpdateService.InstallAsync(update, progress: null, silent: true);
+                            UpdateService.ClearAutoUpdateFailures(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath);
+                            _trayManager?.Dispose();
+                            Application.Current.Shutdown();
+                            return;
+                        }
+                        catch (Exception ex)
+                        {
+                            int failures = UpdateService.RecordAutoUpdateFailure(Microsoft.Win32.Registry.CurrentUser, UpdateService.DefaultKeyPath, update.Version);
+                            System.Diagnostics.Debug.WriteLine($"[AutoUpdate] Attempt {failures}/{UpdateService.MaxAutoUpdateAttempts} failed for v{version}: {ex}");
+                            _updateTimer.Interval = UpdateRetry;
+                            if (failures < UpdateService.MaxAutoUpdateAttempts) return;
+                        }
+                    }
+
                     if (!UpdateService.ShouldAnnounce(update.Version, windowOpen)) return;
                     if (windowOpen) ShowNotification($"Update v{version} is available. Click the download button to install.");
                     else _trayManager?.Notify($"WinGovernor v{version} is available", "Click to update. Nothing is installed until you agree.");

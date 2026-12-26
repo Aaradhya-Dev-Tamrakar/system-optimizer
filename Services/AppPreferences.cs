@@ -8,6 +8,7 @@ namespace WinGovernor.Services
     {
         internal const string DefaultKeyPath = @"Software\WinGovernor";
         internal const string MinimizeToTrayValueName = "MinimizeToTray";
+        internal const string AutoUpdateValueName = "AutoUpdate";
         internal const string StorageMaxWorkersValueName = "StorageMaxWorkers";
         internal const string StorageWorkerTimeoutSecondsValueName = "StorageWorkerTimeoutSeconds";
 
@@ -20,6 +21,12 @@ namespace WinGovernor.Services
         {
             get => GetMinimizeToTray(Registry.CurrentUser, DefaultKeyPath);
             set => SetMinimizeToTray(Registry.CurrentUser, DefaultKeyPath, value);
+        }
+
+        public static bool AutoUpdate
+        {
+            get => GetAutoUpdate(Registry.CurrentUser, DefaultKeyPath);
+            set => SetAutoUpdate(Registry.CurrentUser, DefaultKeyPath, value);
         }
 
         public static int StorageMaxWorkers
@@ -42,6 +49,12 @@ namespace WinGovernor.Services
 
         internal static void SetMinimizeToTray(RegistryKey root, string subKeyPath, bool value) =>
             SetInt(root, subKeyPath, MinimizeToTrayValueName, value ? 1 : 0);
+
+        internal static bool GetAutoUpdate(RegistryKey root, string subKeyPath) =>
+            GetInt(root, subKeyPath, AutoUpdateValueName, 1) != 0;
+
+        internal static void SetAutoUpdate(RegistryKey root, string subKeyPath, bool value) =>
+            SetInt(root, subKeyPath, AutoUpdateValueName, value ? 1 : 0);
 
         internal static int GetStorageMaxWorkers(RegistryKey root, string subKeyPath) =>
             Math.Clamp(

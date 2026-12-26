@@ -182,7 +182,7 @@ public sealed class StorageViewTests : IDisposable
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
-    private static void EnsureWpfApp()
+    internal static void EnsureWpfApp()
     {
         lock (AppLock)
         {

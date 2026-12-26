@@ -23,7 +23,7 @@ public sealed class AppPreferencesTests : IDisposable
     public void Defaults_apply_when_registry_values_are_missing()
     {
         Assert.True(AppPreferences.GetMinimizeToTray(Registry.CurrentUser, _testKeyPath));
-        Assert.Equal(StorageScanOptions.MaxSupportedWorkers, AppPreferences.GetStorageMaxWorkers(Registry.CurrentUser, _testKeyPath));
+        Assert.Equal(AppPreferences.DefaultStorageMaxWorkers, AppPreferences.GetStorageMaxWorkers(Registry.CurrentUser, _testKeyPath));
         Assert.Equal(AppPreferences.DefaultTimeoutSeconds, AppPreferences.GetStorageWorkerTimeoutSeconds(Registry.CurrentUser, _testKeyPath));
     }
 

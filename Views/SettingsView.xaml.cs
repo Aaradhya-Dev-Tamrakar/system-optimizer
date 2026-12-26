@@ -11,7 +11,7 @@ namespace WinGovernor.Views
         private readonly CpuOptimizerService _cpuOptimizer;
         private readonly HungProcessWatchdogService _hungWatchdog;
         private readonly StartupManagerService _startupManager;
-        private bool _isRefreshing;
+        private bool _isRefreshing = true;
 
         public event Action<string>? OnStatusNotification;
         public event Action<bool>? OnMinimizeToTrayChanged;

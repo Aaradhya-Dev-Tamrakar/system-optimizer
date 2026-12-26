@@ -11,6 +11,7 @@ namespace WinGovernor.Services
         internal const string StorageMaxWorkersValueName = "StorageMaxWorkers";
         internal const string StorageWorkerTimeoutSecondsValueName = "StorageWorkerTimeoutSeconds";
 
+        internal const int DefaultStorageMaxWorkers = 3;
         internal const int MinTimeoutSeconds = 30;
         internal const int MaxTimeoutSeconds = 600;
         internal const int DefaultTimeoutSeconds = 120;
@@ -44,7 +45,7 @@ namespace WinGovernor.Services
 
         internal static int GetStorageMaxWorkers(RegistryKey root, string subKeyPath) =>
             Math.Clamp(
-                GetInt(root, subKeyPath, StorageMaxWorkersValueName, StorageScanOptions.MaxSupportedWorkers),
+                GetInt(root, subKeyPath, StorageMaxWorkersValueName, DefaultStorageMaxWorkers),
                 StorageScanOptions.MinWorkers,
                 StorageScanOptions.MaxSupportedWorkers);
 

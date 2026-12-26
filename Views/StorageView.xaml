@@ -1,0 +1,163 @@
+<UserControl x:Class="WinGovernor.Views.StorageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinGovernor.Controls"
+             PreviewKeyDown="UserControl_PreviewKeyDown">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:SmoothScroll.IsEnabled="True">
+        <StackPanel Margin="28,24" MaxWidth="980">
+            <!-- Header -->
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock Text="STORAGE INVENTORY" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                <TextBlock Text="Storage preview" FontSize="26" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+                <TextBlock Text="Inspect logical size, exclusions, uncertainty, and artifact ownership using the six-process read-only engine." FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Read-only safety banner -->
+            <Border Background="{DynamicResource BadgeBgSuccess}" BorderBrush="{DynamicResource BadgeBorderSuccess}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
+                <TextBlock Text="Read-only preview — WinGovernor only inspects metadata and never modifies or deletes files."
+                           FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </Border>
+
+            <!-- Controls Card -->
+            <Border Style="{StaticResource CardPanel}" Padding="16,14" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock x:Name="LblFolder" Text="Target folder (synthetic or project directory)" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtFolderPath" Grid.Column="0" Style="{StaticResource DarkTextBox}" TabIndex="0"
+                                 VerticalContentAlignment="Center" Margin="0,0,8,0"
+                                 AutomationProperties.Name="Target folder path"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=LblFolder}"/>
+                        <Button x:Name="BtnBrowse" Grid.Column="1" Content="_Browse" Style="{StaticResource SecondaryButton}"
+                                TabIndex="1" Padding="14,7" FontSize="12" Margin="0,0,8,0"
+                                Click="BtnBrowse_Click" AutomationProperties.Name="Browse folder"/>
+                        <Button x:Name="BtnScan" Grid.Column="2" Content="_Scan" Style="{StaticResource PrimaryButton}"
+                                TabIndex="2" Padding="18,7" FontSize="12" Margin="0,0,8,0"
+                                Click="BtnScan_Click" AutomationProperties.Name="Start read-only storage scan"/>
+                        <Button x:Name="BtnCancel" Grid.Column="3" Content="C_ancel" Style="{StaticResource SecondaryButton}"
+                                TabIndex="3" Padding="14,7" FontSize="12" IsEnabled="False"
+                                Click="BtnCancel_Click" AutomationProperties.Name="Cancel storage scan"/>
+                    </Grid>
+
+                    <!-- Progress -->
+                    <ProgressBar x:Name="ScanProgressBar" Height="6" Margin="0,12,0,6" Minimum="0" Maximum="100" Value="0"
+                                 Foreground="{DynamicResource AccentPrimary}" Background="{DynamicResource BgCardSubtle}" BorderThickness="0"
+                                 AutomationProperties.Name="Storage scan progress"/>
+                    <TextBlock x:Name="TxtProgress" Text="Idle — choose a folder and press Scan."
+                               FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Uncertainty Banner -->
+            <Border x:Name="BorderUncertainty" Visibility="Collapsed"
+                    Background="{DynamicResource BadgeBgWarning}" BorderBrush="{DynamicResource BadgeBorderWarning}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Scan uncertainty &amp; exclusions" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentOrange}" Margin="0,0,0,2"/>
+                    <TextBlock x:Name="TxtUncertainty" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Summary Cards -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Logical Size Card -->
+                <Border Grid.Column="0" Style="{StaticResource CardPanel}" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="LOGICAL SIZE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="TxtTotalSize" Text="0 B" FontSize="24" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"/>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Cache folders" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtCacheSize" Grid.Row="0" Grid.Column="1" Text="0 B" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Build outputs" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtBuildSize" Grid.Row="1" Grid.Column="1" Text="0 B" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Python environments" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="TxtEnvSize" Grid.Row="2" Grid.Column="1" Text="0 B" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Counts & Exclusions Card -->
+                <Border Grid.Column="2" Style="{StaticResource CardPanel}" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="COUNTS &amp; EXCLUSIONS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Directories scanned" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtDirsCount" Grid.Row="0" Grid.Column="1" Text="0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Files counted" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtFilesCount" Grid.Row="1" Grid.Column="1" Text="0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Excluded entries" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtExcludedCount" Grid.Row="2" Grid.Column="1" Text="0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrange}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Errors" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtErrorsCount" Grid.Row="3" Grid.Column="1" Text="0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Workers used" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtWorkersUsed" Grid.Row="4" Grid.Column="1" Text="0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Elapsed" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="TxtElapsed" Grid.Row="5" Grid.Column="1" Text="0 ms" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Classification Table Card -->
+            <Border Style="{StaticResource CardPanel}" Padding="16,14">
+                <StackPanel>
+                    <TextBlock Text="CLASSIFIED GROUPS (READ-ONLY)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="TxtEmptyClassifications" Text="No scan results yet." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <DataGrid x:Name="GridClassifications" Visibility="Collapsed" AutoGenerateColumns="False"
+                              IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                              CanUserReorderColumns="False" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" SelectionMode="Single"
+                              Background="{DynamicResource BgCard}" RowBackground="{DynamicResource BgCard}"
+                              AlternatingRowBackground="{DynamicResource BgCardSubtle}"
+                              Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderCard}"
+                              BorderThickness="1" HorizontalGridLinesBrush="{DynamicResource BorderCard}"
+                              MaxHeight="340" AutomationProperties.Name="Classified storage groups">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Group" Binding="{Binding RelativeLabel}" Width="2*"/>
+                            <DataGridTextColumn Header="Owner" Binding="{Binding Owner}" Width="*"/>
+                            <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="*"/>
+                            <DataGridTextColumn Header="Confidence" Binding="{Binding Confidence}" Width="Auto"/>
+                            <DataGridTextColumn Header="Protected" Binding="{Binding ProtectedLabel}" Width="Auto"/>
+                            <DataGridTextColumn Header="Logical Size" Binding="{Binding LogicalSize}" Width="Auto"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

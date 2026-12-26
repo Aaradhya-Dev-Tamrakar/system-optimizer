@@ -26,10 +26,10 @@ Run the same command to migrate an older installation. It replaces your WinGover
 
 Or download the exe directly:
 
-- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.4)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.4/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
-- **32-bit Windows 10 (e.g., college-lab PCs):** `WinGovernor-x86.exe` (self-contained 32-bit build published alongside `WinGovernor.exe` from the next release; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/138))
+- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.5)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.5/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
+- **32-bit Windows 10 (e.g., college-lab PCs):** **[WinGovernor-x86.exe (v2.6.5)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.5/WinGovernor-x86.exe)** (self-contained 32-bit build; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/138))
 
-- Release notes: [v2.6.4](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/tag/v2.6.4)
+- Release notes: [v2.6.5](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/tag/v2.6.5)
 - **Requirements:** Windows 10 version 1607 (build 14393) or later, or Windows 11. Administrator approval is required for optimization, service control, and installation (standard-user diagnostics live separately in `WinGovernor.Diagnostics`).
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
@@ -43,7 +43,7 @@ unattended setup. It preserves the existing startup preference and exits without
 opening WinGovernor. Exit code `0` means success and `1` means setup failed.
 
 ### Insider channel
-To try new features early, choose **Join Insider** under **Feedback & Privacy** (`Ctrl+4`). You are then offered nightly builds as well as Stable releases, and you still choose when to install each one. Joining requires sharing health and usage data ([what that includes](PRIVACY.md)); sharing app names stays optional.
+To try new features early, choose **Join Insider** under **Settings** (`Ctrl+,`) or **Feedback & Privacy** (`Ctrl+5`). You are then offered nightly builds as well as Stable releases, and you still choose when to install each one. Joining requires sharing health and usage data ([what that includes](PRIVACY.md)); sharing app names stays optional.
 
 - **Leave:** choose **Return to Stable**, or turn sharing off. You keep your current build until the next Stable release replaces it.
 - **If a nightly will not start:** open PowerShell as administrator and run the install command above. It puts the latest Stable version back. Then choose **Return to Stable** in the app, or it will offer the nightly again.
@@ -92,7 +92,7 @@ WinGovernor calls the NT memory manager directly:
   - Manual deep cleanup still trims working sets and purges the standby cache.
 
 ### 2. Turbo Boost profiles
-Each profile pauses a set of services and ends a set of processes. Turning the boost off restarts every service it paused and puts back any process priority it changed. Services also come back if you exit or update during a boost, and on the next launch after a crash. Power plans are left alone (see section 6).
+Each profile pauses a set of services and ends a set of processes. Turning the boost off restarts every service it paused and puts back any process priority it changed. Services also come back if you exit or update during a boost, and on the next launch after a crash. Power plans are left alone (see section 8).
 
 | Profile | Services paused | What else it does |
 |---|---|---|
@@ -140,7 +140,13 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - Logs when each freeze started, how long it lasted and how it ended, and can end the hung task.
 - Shows a toast notification when an app freezes and again when it recovers.
 
-### 6. Themes and power plans
+### 6. Storage View (read-only)
+The **Storage** tab (`Ctrl+4`) scans local drives and classifies artifacts with owner, layout evidence, and source-protection safeguards. It is strictly read-only in v2.6.5: it inspects and groups disk usage without deleting or modifying files. The scanner defaults to 3 worker processes for bounded parallelism.
+
+### 7. Unified Settings
+The **Settings** panel (`Ctrl+,`, gear icon in the title bar) consolidates runtime preferences in one place: auto-purge, auto-tamer, hung-process watchdog, minimize to tray, start with Windows, Insider channel enrollment, and storage worker count.
+
+### 8. Themes and power plans
 - **Light and dark themes** that switch instantly, with no restart. The first launch follows the Windows app theme. After that the choice is saved in `HKCU\Software\WinGovernor`.
   - Dark: canvas `#262624`, cards `#30302E`, text `#FAF9F5`, accent `#E58F70`
   - Light: canvas `#FAF9F5`, cards `#FFFFFF`, text `#141413`, accent `#9E4A2A`
@@ -148,7 +154,7 @@ The updater and bloat agents it ends include `AdobeUpdateService`, `GoogleUpdate
 - **Power plans** are switched separately from boosts: Balanced, High Performance or Ultimate Performance in one click.
 
 ### Privacy and feedback
-The **Feedback & Privacy** tab (`Ctrl+4`) has a form for bugs and ideas, with no account needed. If WinGovernor crashes, the form opens filled in the next time you open the window, and nothing is sent until you press **Send**. Otherwise WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the same tab to change your choices or see the data waiting to be sent.
+The **Feedback & Privacy** tab (`Ctrl+5`) has a form for bugs and ideas, with no account needed. If WinGovernor crashes, the form opens filled in the next time you open the window, and nothing is sent until you press **Send**. Otherwise WinGovernor shares nothing unless you opt in on first use. App names are a separate second choice. See [PRIVACY.md](PRIVACY.md) for exactly what is sent, and the same tab to change your choices or see the data waiting to be sent.
 
 Settings such as auto-purge, auto-tamer and the watchdog are saved under `HKCU\Software\WinGovernor` and kept across reboots.
 
@@ -156,7 +162,8 @@ Settings such as auto-purge, auto-tamer and the watchdog are saved under `HKCU\S
 
 | Key | Action |
 |---|---|
-| `Ctrl+1` ... `Ctrl+4` | Boost / Tweaks / Hung Log / Feedback & Privacy tab |
+| `Ctrl+1` ... `Ctrl+5` | Boost / Tweaks / Hung Log / Storage / Feedback & Privacy tab |
+| `Ctrl+,` | Unified Settings |
 | `F5` or `Ctrl+R` | Refresh |
 | `Ctrl+T` | Toggle the light / dark theme |
 | `Esc` | Dismiss the notification banner |
@@ -187,11 +194,11 @@ dotnet publish WinGovernor.csproj -c Release -r win-x86 --self-contained true -p
 - **Stable:** set `<Version>` in `WinGovernor.csproj`, merge to `main`, then push the matching tag. Do not create the release by hand; the workflow does it and would fail if one exists.
 
 ```powershell
-git tag v2.6.4 origin/main
+git tag v2.6.5 origin/main
 ```
 
 ```powershell
-git push origin v2.6.4
+git push origin v2.6.5
 ```
 
 ### Read-only diagnostics CLI and MCP
@@ -273,7 +280,7 @@ WinGovernor/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI
-├── WinGovernor.csproj            # net10.0-windows WPF, v2.6.4
+├── WinGovernor.csproj            # net10.0-windows WPF, v2.6.5
 ├── Assets/                       # App icon (ico/png), logo.svg, and logo-animated.svg
 ├── Controls/
 │   ├── SmoothScroll.cs           # Eased mouse-wheel scrolling
@@ -299,7 +306,7 @@ WinGovernor/
 │   ├── PinTip.cs                 # When to suggest pinning to the taskbar
 │   ├── UpdateService.cs          # Stable and nightly release check, SHA-256 verified self-update
 │   └── ThemeService.cs           # Light/dark palettes and persistence
-├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, FeedbackView, InsiderJoinView
+├── Views/                        # TurboBoostView, StartupAndTweaksView, HungLogView, StorageView, SettingsView, FeedbackView, InsiderJoinView
 ├── telemetry/                    # Google Apps Script receiver and its setup guide
 ├── Run.bat / Publish-Release.bat # Build-and-launch / release publisher
 ├── Run-Optimization.bat          # Admin launcher for optimize-services.ps1

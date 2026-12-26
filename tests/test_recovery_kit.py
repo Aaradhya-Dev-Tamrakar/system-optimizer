@@ -335,12 +335,14 @@ class RecoveryKitTests(unittest.TestCase):
             after["services"]["BITS"] = {"exists": True, "startType": 2, "status": "Stopped"}
             before["services"]["edgeupdate"] = {"exists": True, "startType": 2, "status": "Running"}
             after["services"]["edgeupdate"] = {"exists": True, "startType": 2, "status": "Stopped"}
+            before["services"]["WerSvc"] = {"exists": True, "startType": 3, "status": "Running"}
+            after["services"]["WerSvc"] = {"exists": True, "startType": 3, "status": "Stopped"}
 
         res = self._diff(windows_noise)
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
         # Start types WinGovernor writes, and a disabled BITS, still count.
-        for name, start_after in (("edgeupdate", 3), ("BITS", 4), ("SysMain", 3)):
+        for name, start_after in (("edgeupdate", 3), ("BITS", 4), ("SysMain", 3), ("WerSvc", 3)):
 
             def changed(before, after, name=name, start_after=start_after):
                 before["services"][name] = {"exists": True, "startType": 2, "status": "Running"}

@@ -139,7 +139,7 @@ def _is_windows_managed_change(key: str, before: Any, after: Any) -> bool:
         return False
     name, field = parts[1].lower(), parts[2]
     if field == "status":
-        return name in ("bits", "dosvc", "edgeupdate")
+        return name in ("bits", "dosvc", "edgeupdate", "wersvc")
     # Automatic (2) <-> Manual (3) only, on services whose start type WinGovernor never writes.
     return field == "startType" and name in ("bits", "dosvc") and {before, after} <= {2, 3}
 

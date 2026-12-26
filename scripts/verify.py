@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scripts/verify.py - Deterministic Verification Gate for system-optimizer (Win-Governor)
+scripts/verify.py - Deterministic Verification Gate for WinGovernor
 Verifies C#/WPF project files, sync wrappers, synthetic SHA invariants, and workflows.
 """
 

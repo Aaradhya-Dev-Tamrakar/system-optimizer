@@ -2,7 +2,7 @@
 
 The [storage pilot](dev-logs/storage-cleaner/README.md) records read-only measurements and tracks follow-up work separately from release validation.
 
-[Issue #140](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/140) tracks the validation program. Feedback from Suryodaya B. Shahi during an in-person demonstration inspired this work.
+[Issue #140](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/140) tracks the validation program. Feedback from Suryodaya B. Shahi during an in-person demonstration inspired this work.
 
 | Milestone | Deliverable |
 | --- | --- |

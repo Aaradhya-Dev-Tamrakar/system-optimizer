@@ -21,7 +21,7 @@ namespace WinGovernor.Services
     public static class UpdateService
     {
         // github.com redirects (not the rate-limited api.github.com): /releases/latest -> /releases/tag/vX.Y.Z
-        private const string RepoUrl = "https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer";
+        private const string RepoUrl = "https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor";
 
         internal static (string ExeAsset, string ShaAsset)? AssetsFor(Architecture architecture) => architecture switch
         {

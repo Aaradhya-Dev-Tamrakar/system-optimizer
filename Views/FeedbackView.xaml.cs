@@ -8,7 +8,7 @@ namespace WinGovernor.Views
 {
     public partial class FeedbackView : UserControl
     {
-        public const string PolicyUrl = "https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/blob/main/PRIVACY.md";
+        public const string PolicyUrl = "https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/blob/main/PRIVACY.md";
 
         private bool _loading;
 

@@ -22,7 +22,7 @@
                 <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBox x:Name="TxtCommand" IsReadOnly="True" TextWrapping="Wrap" Style="{StaticResource DarkTextBox}" FontFamily="Cascadia Code, Consolas" FontSize="11" Margin="0,0,8,0"
-                             Text="irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex"
+                             Text="irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/WinGovernor/main/install.ps1 | iex"
                              AutomationProperties.LabeledBy="{Binding ElementName=LblCommand}"/>
                     <Button x:Name="BtnCopy" Grid.Column="1" Content="Copy" Style="{StaticResource SecondaryButton}" Padding="12,5" FontSize="11" VerticalAlignment="Center" Click="BtnCopy_Click"
                             AutomationProperties.Name="Copy the command"/>

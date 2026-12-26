@@ -19,17 +19,17 @@ WinGovernor does not copy Task Manager, Focus Sessions or OEM utilities such as 
 **Quick install.** Open an administrator PowerShell window (use 64-bit PowerShell on 64-bit Windows). The installer detects your OS architecture, downloads the matching release (`WinGovernor.exe` for 64-bit Windows, `WinGovernor-x86.exe` for 32-bit Windows 10), checks its SHA-256, and installs to the administrator-protected `%ProgramFiles%\WinGovernor` folder.
 
 ```powershell
-irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/system-optimizer/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Aaradhya-Dev-Tamrakar/WinGovernor/main/install.ps1 | iex
 ```
 
 Run the same command to migrate an older installation. It replaces your WinGovernor Start Menu shortcut and repoints an existing startup task to the new path. It then deletes the older copy in `%LOCALAPPDATA%\Programs\WinGovernor` and points your desktop, Start Menu and taskbar shortcuts at the new one. Your settings stay in place. You can update the new installation from the download button in the app's title bar. A dot on that button means an update is waiting. If the window is hidden, a Windows notification also tells you once about each new Stable release.
 
 Or download the exe directly:
 
-- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.4)](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/download/v2.6.4/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
-- **32-bit Windows 10 (e.g., college-lab PCs):** `WinGovernor-x86.exe` (self-contained 32-bit build published alongside `WinGovernor.exe` from the next release; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/issues/138))
+- **64-bit Windows 10 (1607+) / Windows 11:** **[WinGovernor.exe (v2.6.4)](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/download/v2.6.4/WinGovernor.exe)** (~73 MB self-contained single file; no .NET runtime install needed)
+- **32-bit Windows 10 (e.g., college-lab PCs):** `WinGovernor-x86.exe` (self-contained 32-bit build published alongside `WinGovernor.exe` from the next release; live Windows 10 1607 / 22H2 x86 VM smoke verification is tracked in [#138](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/issues/138))
 
-- Release notes: [v2.6.4](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/v2.6.4)
+- Release notes: [v2.6.4](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/tag/v2.6.4)
 - **Requirements:** Windows 10 version 1607 (build 14393) or later, or Windows 11. Administrator approval is required for optimization, service control, and installation (standard-user diagnostics live separately in `WinGovernor.Diagnostics`).
 - See the [privacy policy](PRIVACY.md), the [code signing policy](#code-signing-policy) and [how to uninstall](#uninstall).
 
@@ -223,7 +223,7 @@ the client closes stdin.
 
 #### Linux preview
 
-The [diagnostics previews](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases)
+The [diagnostics previews](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases)
 include standalone archives for Ubuntu 24.04 x64 and Arm64. Choose the
 `linux-x64` or `linux-arm64` archive and its matching `.sha256` file. For
 example, on x64:
@@ -242,7 +242,7 @@ available on Windows.
 #### macOS source preview
 
 Download the source archive from the
-[macOS diagnostics preview](https://github.com/Aaradhya-Dev-Tamrakar/system-optimizer/releases/tag/diagnostics-macos-v0.1.0).
+[macOS diagnostics preview](https://github.com/Aaradhya-Dev-Tamrakar/WinGovernor/releases/tag/diagnostics-macos-v0.1.0).
 On macOS 15 or later with the [Arm64 .NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0),
 extract the archive, open a terminal in the extracted folder, and run:
 
@@ -269,7 +269,7 @@ To tune services without the GUI, right-click **`Run-Optimization.bat`** → **R
 ## Project structure
 
 ```
-system-optimizer/
+WinGovernor/
 ├── App.xaml / App.xaml.cs        # Theme resources, startup, single instance, newest-build relaunch
 ├── MainWindow.xaml / .cs         # Shell: sidebar nav, status bar, toasts, hotkeys
 ├── app.manifest                  # requireAdministrator, PerMonitorV2 DPI

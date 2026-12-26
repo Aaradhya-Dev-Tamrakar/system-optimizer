@@ -160,7 +160,7 @@ if ($Mode -eq "InterruptedOps") {
 
     $programFiles = [Environment]::GetFolderPath("ProgramFiles")
     $installDir = Join-Path $programFiles "WinGovernor"
-    $stalePath = Join-Path $installDir "WinGovernor-rehearsal.new"
+    $stalePath = Join-Path $installDir "WinGovernor-rehearsal.bak"
     $beforeFile = Join-Path $OutputDir "01-before.json"
     $afterFile = Join-Path $OutputDir "02-after-recovery.json"
     $rebootFile = Join-Path $OutputDir "03-after-reboot.json"
@@ -171,13 +171,13 @@ if ($Mode -eq "InterruptedOps") {
         Write-Host "Staged temporary marker: $stalePath" -ForegroundColor Yellow
     }
     else {
-        Write-Host "WinGovernor is not installed at $installDir; skipping stale .new marker write." -ForegroundColor Yellow
+        Write-Host "WinGovernor is not installed at $installDir; skipping stale .bak marker write." -ForegroundColor Yellow
     }
 
     Write-Host ""
     Write-Host "=== Interrupted Operations Checklist ===" -ForegroundColor Cyan
     Write-Host "Before snapshot : $beforeFile"
-    Write-Host "1. Interrupted update staging: launch WinGovernor.exe from Program Files so App.StopStaleInstancesAndCleanBak() cleans .new/.bak markers."
+    Write-Host "1. Interrupted update staging: launch WinGovernor.exe from Program Files so App.StopStaleInstancesAndCleanBak() cleans .bak markers."
     Write-Host "2. Interrupted boost: activate a boost profile, run 'Stop-Process -Name WinGovernor -Force', relaunch WinGovernor, and verify PausedServices restore."
     Write-Host "3. Interrupted tweak/uninstall: exercise partial tweak revert / uninstall cancellation and confirm HKLM:\SOFTWARE\WinGovernor\Originals stays retryable until restored."
     Write-Host "4. Capture post-recovery snapshot:"
@@ -194,8 +194,10 @@ if ($Mode -eq "Endurance") {
     $sampleCount = if ($totalSeconds -le 0) { 2 } else { [Math]::Max(2, [int][Math]::Floor($totalSeconds / $SampleIntervalSeconds) + 1) }
     Write-Host "Starting endurance run: $sampleCount checkpoints in $OutputDir (interval=${SampleIntervalSeconds}s)" -ForegroundColor Cyan
 
+    $checkpointFiles = @()
     for ($i = 1; $i -le $sampleCount; $i++) {
         $fileName = ("checkpoint-{0:D3}.json" -f $i)
+        $checkpointFiles += Join-Path $OutputDir $fileName
         $snap = Invoke-SnapshotCapture -Label ("checkpoint-" + $i) -FileName $fileName
         Write-Host ("[{0}/{1}] Captured {2} (crashLines={3}, hangLines={4}, paused={5})" -f `
             $i, $sampleCount, $fileName, $snap.runtime.crashLogLines, $snap.runtime.hangLogLines, @($snap.registry.winGovernorHklm.pausedServices).Count)
@@ -204,11 +206,17 @@ if ($Mode -eq "Endurance") {
         }
     }
 
-    $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
-    if ($null -ne $pythonCmd) {
+    # Run it, not just find it: the Microsoft Store "python.exe" stub exists but cannot run anything.
+    $hasPython = $false
+    try {
+        $null = & python -c "import sys" 2>&1
+        $hasPython = $LASTEXITCODE -eq 0
+    }
+    catch { }
+    if ($hasPython) {
         $kitScript = Join-Path $PSScriptRoot "recovery_kit.py"
         if (Test-Path -LiteralPath $kitScript) {
-            & python $kitScript endurance-check --checkpoints $OutputDir
+            & python $kitScript endurance-check --checkpoints $checkpointFiles
             exit $LASTEXITCODE
         }
     }

@@ -103,7 +103,7 @@ def make_snapshot(label: str = "baseline", captured_at: str = "2026-12-12T10:00:
             "hangLogExists": False,
             "hangLogLines": 0,
             "diagnosticsMemory": {"status": "ok", "inUseBytes": 4000 * 1024 * 1024},
-            "diagnosticsHangs": {"status": "ok", "count": 0},
+            "diagnosticsHangs": {"status": "ok", "records": []},
         },
     }
 
@@ -272,6 +272,7 @@ class RecoveryKitTests(unittest.TestCase):
             cp_dir.mkdir()
             cp1 = make_snapshot("cp1", "2026-12-12T10:00:00+00:00")
             cp2 = make_snapshot("cp2", "2026-12-12T10:15:00+00:00")
+            cp1["runtime"]["runningProcessCount"] = cp2["runtime"]["runningProcessCount"] = 1
             cp2["runtime"]["diagnosticsMemory"]["inUseBytes"] = 4020 * 1024 * 1024
             write_json(cp_dir / "checkpoint-001.json", cp1)
             write_json(cp_dir / "checkpoint-002.json", cp2)
@@ -286,6 +287,7 @@ class RecoveryKitTests(unittest.TestCase):
             self.assertEqual(res_ok.returncode, 0, res_ok.stdout + res_ok.stderr)
 
             cp3 = make_snapshot("cp3", "2026-12-12T10:30:00+00:00")
+            cp3["runtime"]["runningProcessCount"] = 1
             cp3["runtime"]["crashLogLines"] = 1
             cp3["runtime"]["diagnosticsMemory"]["inUseBytes"] = 4200 * 1024 * 1024
             write_json(cp_dir / "checkpoint-003.json", cp3)
@@ -299,6 +301,112 @@ class RecoveryKitTests(unittest.TestCase):
             self.assertNotEqual(res_fail.returncode, 0)
             self.assertIn("crash.log increased", res_fail.stdout)
             self.assertIn("In-use memory grew", res_fail.stdout)
+
+    def _endurance(self, mutate, *extra: str) -> subprocess.CompletedProcess[str]:
+        """Run endurance-check on two healthy checkpoints after mutate(cp1, cp2)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cps = [make_snapshot(f"cp{i}", f"2026-12-12T10:0{i}:00+00:00") for i in (1, 2)]
+            for cp in cps:
+                cp["runtime"]["runningProcessCount"] = 1
+            mutate(*cps)
+            for i, cp in enumerate(cps, 1):
+                write_json(root / f"checkpoint-00{i}.json", cp)
+            return run_kit("endurance-check", "--checkpoints", str(root), *extra)
+
+    def _diff(self, mutate, scenario: str = "none") -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before, after = make_snapshot("before"), make_snapshot("after")
+            mutate(before, after)
+            return run_kit(
+                "diff",
+                "--scenario",
+                scenario,
+                "--before",
+                str(write_json(root / "before.json", before)),
+                "--after",
+                str(write_json(root / "after.json", after)),
+            )
+
+    def test_windows_managed_service_changes_are_not_drift(self):
+        def windows_noise(before, after):
+            before["services"]["BITS"] = {"exists": True, "startType": 3, "status": "Running"}
+            after["services"]["BITS"] = {"exists": True, "startType": 2, "status": "Stopped"}
+            before["services"]["edgeupdate"] = {"exists": True, "startType": 2, "status": "Running"}
+            after["services"]["edgeupdate"] = {"exists": True, "startType": 2, "status": "Stopped"}
+            before["services"]["WerSvc"] = {"exists": True, "startType": 3, "status": "Running"}
+            after["services"]["WerSvc"] = {"exists": True, "startType": 3, "status": "Stopped"}
+
+        res = self._diff(windows_noise)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+        # Start types WinGovernor writes, and a disabled BITS, still count.
+        for name, start_after in (("edgeupdate", 3), ("BITS", 4), ("SysMain", 3), ("WerSvc", 3)):
+
+            def changed(before, after, name=name, start_after=start_after):
+                before["services"][name] = {"exists": True, "startType": 2, "status": "Running"}
+                after["services"][name] = {"exists": True, "startType": start_after, "status": "Running"}
+
+            res = self._diff(changed)
+            self.assertIn(f"services.{name}.startType", res.stdout)
+            self.assertNotEqual(res.returncode, 0)
+
+    def test_diff_ignores_process_count_and_ui_bookkeeping(self):
+        def noise(before, after):
+            before["runtime"]["runningProcessCount"] = 1
+            before["registry"]["winGovernorHkcu"]["values"] = {}
+            after["registry"]["winGovernorHkcu"]["values"] = {"PinTip": 1, "AnnouncedUpdate": "2.6.5"}
+
+        res = self._diff(noise)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_endurance_counts_new_hang_records(self):
+        old = {"timestamp": "2026-12-12T09:00:00+00:00", "pid": 10}
+        new = {"timestamp": "2026-12-12T10:01:30+00:00", "pid": 11}
+
+        def same(cp1, cp2):
+            cp1["runtime"]["diagnosticsHangs"]["records"] = [old]
+            cp2["runtime"]["diagnosticsHangs"]["records"] = [old]
+
+        self.assertEqual(self._endurance(same).returncode, 0)
+
+        # The CLI caps the list, so a new hang can replace an old one without changing the length.
+        def replaced(cp1, cp2):
+            cp1["runtime"]["diagnosticsHangs"]["records"] = [old]
+            cp2["runtime"]["diagnosticsHangs"]["records"] = [new]
+
+        res = self._endurance(replaced)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("1 new hang", res.stdout)
+
+    def test_endurance_memory_gate_fails_without_samples(self):
+        def no_memory(cp1, cp2):
+            cp2["runtime"]["diagnosticsMemory"] = None
+
+        self.assertEqual(self._endurance(no_memory).returncode, 0)
+        res = self._endurance(no_memory, "--max-memory-growth-mb", "50")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("Memory growth gate", res.stdout)
+
+    def test_endurance_fails_when_app_is_not_running(self):
+        def died(cp1, cp2):
+            cp2["runtime"]["runningProcessCount"] = 0
+
+        res = self._endurance(died)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("not running at checkpoint(s): checkpoint-002.json", res.stdout)
+
+    def test_endurance_ignores_other_json_in_checkpoint_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i in (1, 2):
+                cp = make_snapshot(f"cp{i}", f"2026-12-12T10:0{i}:00+00:00")
+                cp["runtime"]["runningProcessCount"] = 1
+                write_json(root / f"checkpoint-00{i}.json", cp)
+            write_json(root / "report.json", {"status": "pass"})
+            res = run_kit("endurance-check", "--checkpoints", str(root))
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
     def test_live_compatibility_matrix_is_valid_and_in_sync(self):
         res_val = run_kit("matrix", "--file", str(MATRIX_JSON), "validate")

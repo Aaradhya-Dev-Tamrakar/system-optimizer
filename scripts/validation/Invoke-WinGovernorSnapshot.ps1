@@ -185,7 +185,7 @@ function Get-HostProfile {
             if ($null -ne $drv.DriverDate) {
                 try { $drvDate = ([datetime]$drv.DriverDate).ToString("yyyy-MM-dd") } catch { $drvDate = $null }
             }
-            $drivers += [ordered]@{
+            $drivers += [pscustomobject]@{
                 deviceClass   = [string]$drv.DeviceClass
                 deviceName    = [string]$drv.DeviceName
                 driverVersion = if ($drv.DriverVersion) { [string]$drv.DriverVersion } else { $null }
@@ -272,7 +272,7 @@ function Get-InstallState {
     $staleFiles = @()
     if (Test-Path -LiteralPath $installDir) {
         $staleFiles = @(Get-ChildItem -LiteralPath $installDir -Force -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.Extension -in @(".new", ".bak") } |
+            Where-Object { $_.Extension -in @(".new", ".bak", ".old") } |
             Select-Object -ExpandProperty Name |
             Sort-Object)
     }
@@ -320,7 +320,7 @@ function Get-InstallState {
                 try {
                     $sc = $shell.CreateShortcut($file.FullName)
                     if ($sc.TargetPath -match 'WinGovernor\.exe$' -or $file.Name -eq "WinGovernor.lnk") {
-                        $shortcuts += [ordered]@{
+                        $shortcuts += [pscustomobject]@{
                             scope  = $loc.Scope
                             name   = $file.Name
                             target = ConvertTo-SanitizedPath -Value $sc.TargetPath
@@ -651,6 +651,8 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     Write-Output $json
 }
 else {
+    # WriteAllText resolves relative paths against the process directory, not the current location.
+    $OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
     $parent = Split-Path -Path $OutputPath -Parent
     if (-not [string]::IsNullOrWhiteSpace($parent) -and -not (Test-Path -LiteralPath $parent)) {
         New-Item -ItemType Directory -Path $parent -Force | Out-Null

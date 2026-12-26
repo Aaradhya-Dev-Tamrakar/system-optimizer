@@ -34,13 +34,13 @@
                                  VerticalContentAlignment="Center" Margin="0,0,8,0"
                                  AutomationProperties.Name="Target folder path"
                                  AutomationProperties.LabeledBy="{Binding ElementName=LblFolder}"/>
-                        <Button x:Name="BtnBrowse" Grid.Column="1" Content="_Browse" Style="{StaticResource SecondaryButton}"
+                        <Button x:Name="BtnBrowse" Grid.Column="1" Content="Browse" Style="{StaticResource SecondaryButton}"
                                 TabIndex="1" Padding="14,7" FontSize="12" Margin="0,0,8,0"
                                 Click="BtnBrowse_Click" AutomationProperties.Name="Browse folder"/>
-                        <Button x:Name="BtnScan" Grid.Column="2" Content="_Scan" Style="{StaticResource PrimaryButton}"
+                        <Button x:Name="BtnScan" Grid.Column="2" Content="Scan" Style="{StaticResource PrimaryButton}"
                                 TabIndex="2" Padding="18,7" FontSize="12" Margin="0,0,8,0"
                                 Click="BtnScan_Click" AutomationProperties.Name="Start read-only storage scan"/>
-                        <Button x:Name="BtnCancel" Grid.Column="3" Content="C_ancel" Style="{StaticResource SecondaryButton}"
+                        <Button x:Name="BtnCancel" Grid.Column="3" Content="Cancel" Style="{StaticResource SecondaryButton}"
                                 TabIndex="3" Padding="14,7" FontSize="12" IsEnabled="False"
                                 Click="BtnCancel_Click" AutomationProperties.Name="Cancel storage scan"/>
                     </Grid>
@@ -147,6 +147,24 @@
                               Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderCard}"
                               BorderThickness="1" HorizontalGridLinesBrush="{DynamicResource BorderCard}"
                               MaxHeight="340" AutomationProperties.Name="Classified storage groups">
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="{DynamicResource BgCardSubtle}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="Padding" Value="10,7"/>
+                                <Setter Property="FontSize" Value="11"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="Padding" Value="10,6"/>
+                                <Setter Property="BorderThickness" Value="0"/>
+                            </Style>
+                        </DataGrid.CellStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Group" Binding="{Binding RelativeLabel}" Width="2*"/>
                             <DataGridTextColumn Header="Owner" Binding="{Binding Owner}" Width="*"/>

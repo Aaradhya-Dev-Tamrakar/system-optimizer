@@ -52,6 +52,11 @@ namespace WinGovernor.Views
             return $"{value:F1} {units[index]}";
         }
 
+        internal static string FormatElapsed(TimeSpan elapsed) =>
+            elapsed.TotalSeconds >= 1.0
+                ? $"{elapsed.TotalSeconds:F1} s"
+                : $"{elapsed.TotalMilliseconds:F0} ms";
+
         private void BtnBrowse_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new OpenFolderDialog
@@ -142,7 +147,7 @@ namespace WinGovernor.Views
                 ScanProgressBar.Value = 100;
                 TxtProgress.Text = summary.TimedOut
                     ? "Scan timed out — partial metadata shown."
-                    : $"Scan complete ({summary.WorkersUsed} worker{(summary.WorkersUsed == 1 ? string.Empty : "s")}, {summary.Elapsed.TotalMilliseconds:F0} ms).";
+                    : $"Scan complete ({summary.WorkersUsed} worker{(summary.WorkersUsed == 1 ? string.Empty : "s")}, {FormatElapsed(summary.Elapsed)}).";
                 OnStatusNotification?.Invoke($"Storage preview ready: {FormatBytes(summary.TotalBytes)} across {summary.Files} files.");
             }
             catch (OperationCanceledException)
@@ -201,7 +206,7 @@ namespace WinGovernor.Views
             TxtExcludedCount.Text = summary.Excluded.ToString("N0");
             TxtErrorsCount.Text = summary.Errors.ToString("N0");
             TxtWorkersUsed.Text = summary.WorkersUsed.ToString();
-            TxtElapsed.Text = $"{summary.Elapsed.TotalMilliseconds:F0} ms";
+            TxtElapsed.Text = FormatElapsed(summary.Elapsed);
 
             _rows.Clear();
             foreach (StorageClassificationItem item in classified.OrderByDescending(static i => i.LogicalBytes))

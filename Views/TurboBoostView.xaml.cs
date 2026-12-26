@@ -15,6 +15,7 @@ namespace WinGovernor.Views
         private readonly PowerPlanService _powerPlans = new();
         private readonly DispatcherTimer _timer;
         private int _uiTickCount = 0;
+        private bool _isSyncingToggles;
 
         public event Action<string>? OnStatusNotification;
 
@@ -53,9 +54,11 @@ namespace WinGovernor.Views
             };
             _timer.Start();
 
+            _isSyncingToggles = true;
             ToggleAutoClean.IsChecked = _ramOptimizer.AutoCleanEnabled;
             TxtAutoCleanInfo.Text = _ramOptimizer.DescribeAutoCleanTriggers(_ramOptimizer.GetMemoryMetrics().TotalPhysicalGB);
             ToggleAutoTameCpu.IsChecked = _cpuOptimizer.AutoTameEnabled;
+            _isSyncingToggles = false;
             UpdateMemoryUi();
             UpdateCpuUi();
 
@@ -114,6 +117,11 @@ namespace WinGovernor.Views
 
         public void ResumeMonitoring()
         {
+            _isSyncingToggles = true;
+            ToggleAutoClean.IsChecked = _ramOptimizer.AutoCleanEnabled;
+            ToggleAutoTameCpu.IsChecked = _cpuOptimizer.AutoTameEnabled;
+            _isSyncingToggles = false;
+
             if (!_timer.IsEnabled)
             {
                 _timer.Start();
@@ -318,6 +326,7 @@ namespace WinGovernor.Views
 
         private void ToggleAutoClean_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
+            if (_isSyncingToggles) return;
             _ramOptimizer.AutoCleanEnabled = e.NewValue;
             LogMessage(_ramOptimizer.AutoCleanEnabled 
                 ? "Intelligent Auto-RAM Watchdog enabled (silent background cleaning)." 
@@ -358,6 +367,7 @@ namespace WinGovernor.Views
 
         private void ToggleAutoTameCpu_CheckedChanged(object sender, RoutedPropertyChangedEventArgs<bool> e)
         {
+            if (_isSyncingToggles) return;
             _cpuOptimizer.AutoTameEnabled = e.NewValue;
             LogMessage(_cpuOptimizer.AutoTameEnabled 
                 ? "Intelligent Auto-CPU Watchdog enabled (auto-throttles background hogs >75% CPU)." 

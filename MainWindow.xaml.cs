@@ -28,6 +28,7 @@ namespace WinGovernor
         private readonly HungLogView _hungLogView;
         private readonly StorageView _storageView;
         private readonly FeedbackView _feedbackView;
+        private readonly SettingsView _settingsView;
         private string? _lastCrash = PendingCrash.Read(); // read at startup, so a crash in this run waits for the next one
 
         private readonly DispatcherTimer _headerTimer;
@@ -37,6 +38,7 @@ namespace WinGovernor
         private static readonly TimeSpan UpdateRetry = TimeSpan.FromMinutes(15); // at logon the network is often not up yet
         private TrayIconManager? _trayManager;
         private bool _isSyncingStartupCheck;
+        private bool _isSyncingTrayCheck;
 
         /// <summary>Shrinks the whole interface when the window is smaller than the layout needs, so nothing is cut off. Never enlarges it.</summary>
         public static double FitScale(double width, double height) => Math.Min(1, Math.Min(width / 1080, height / 560));
@@ -73,9 +75,15 @@ namespace WinGovernor
             _hungLogView = new HungLogView(_hungWatchdog);
             _storageView = new StorageView();
             _feedbackView = new FeedbackView();
+            _settingsView = new SettingsView(_ramOptimizer, _cpuOptimizer, _hungWatchdog, _startupManager);
             _storageView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnJoinInsiderRequested += InsiderOverlay.Open;
+            _settingsView.OnStatusNotification += (msg) => ShowNotification(msg);
+            _settingsView.OnMinimizeToTrayChanged += SyncMinimizeToTrayCheck;
+            _settingsView.OnStartWithWindowsRequested += ApplyStartWithWindows;
+            _settingsView.OnJoinInsiderRequested += InsiderOverlay.Open;
+            SyncMinimizeToTrayCheck(AppPreferences.MinimizeToTray);
             IsVisibleChanged += (s, e) => { AskConsentIfNeeded(); OfferCrashReport(); OfferPinTip(); };
 
             // Connect notifications
@@ -283,6 +291,7 @@ namespace WinGovernor
                     _isSyncingStartupCheck = true;
                     ChkStartWithWindows.IsChecked = enabled;
                     _isSyncingStartupCheck = false;
+                    if (MainContent.Content == _settingsView) _settingsView.Refresh();
                 });
             };
 
@@ -353,34 +362,60 @@ namespace WinGovernor
         private void InsiderOverlay_Joined()
         {
             _feedbackView.Load();
+            _settingsView.Refresh();
             ShowNotification("You are on the Insider channel. Nightly builds are offered as updates.");
             _ = CheckForUpdatesAsync(interactive: false);
         }
 
         private void LnkPolicy_Click(object sender, RoutedEventArgs e) => FeedbackView.OpenPolicy();
 
+        private void SyncMinimizeToTrayCheck(bool enabled)
+        {
+            _isSyncingTrayCheck = true;
+            ChkMinimizeToTray.IsChecked = enabled;
+            _isSyncingTrayCheck = false;
+        }
+
+        private void ChkMinimizeToTray_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isSyncingTrayCheck) return;
+            bool enabled = ChkMinimizeToTray.IsChecked == true;
+            AppPreferences.MinimizeToTray = enabled;
+            if (MainContent.Content == _settingsView) _settingsView.Refresh();
+        }
+
         private void ChkStartWithWindows_Changed(object sender, RoutedEventArgs e)
         {
             if (_isSyncingStartupCheck || App.IsPortableSession) return;
-            bool enable = ChkStartWithWindows.IsChecked == true;
+            ApplyStartWithWindows(ChkStartWithWindows.IsChecked == true);
+        }
+
+        private void ApplyStartWithWindows(bool enable)
+        {
+            if (App.IsPortableSession) return;
             if (!_startupManager.SetGovernorStartup(enable))
             {
+                bool actual = _startupManager.IsGovernorStartupEnabled();
                 _isSyncingStartupCheck = true;
-                ChkStartWithWindows.IsChecked = _startupManager.IsGovernorStartupEnabled();
+                ChkStartWithWindows.IsChecked = actual;
                 _isSyncingStartupCheck = false;
+                if (MainContent.Content == _settingsView) _settingsView.Refresh();
                 ShowNotification(enable && !_startupManager.CanEnableGovernorStartup()
                     ? "Install WinGovernor in Program Files to start it with Windows."
                     : "WinGovernor could not change the Windows startup task.");
                 return;
             }
-            ShowNotification(enable 
-                ? "WinGovernor registered to start with Windows." 
+            _isSyncingStartupCheck = true;
+            ChkStartWithWindows.IsChecked = enable;
+            _isSyncingStartupCheck = false;
+            ShowNotification(enable
+                ? "WinGovernor registered to start with Windows."
                 : "WinGovernor removed from Windows startup.");
         }
 
         private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
         {
-            if (ChkMinimizeToTray.IsChecked == true)
+            if (AppPreferences.MinimizeToTray)
             {
                 e.Cancel = true;
                 Hide();
@@ -442,6 +477,19 @@ namespace WinGovernor
                         break;
                 }
             }
+        }
+
+        private void BtnSettings_Click(object sender, RoutedEventArgs e)
+        {
+            _boostView.PauseMonitoring();
+            _hungLogView.PauseMonitoring();
+            NavBoost.IsChecked = false;
+            NavTweaks.IsChecked = false;
+            NavHungLog.IsChecked = false;
+            NavStorage.IsChecked = false;
+            NavFeedback.IsChecked = false;
+            _settingsView.Refresh();
+            MainContent.Content = _settingsView;
         }
 
         private async void BtnQuickClean_Click(object sender, RoutedEventArgs e)
@@ -534,7 +582,12 @@ namespace WinGovernor
                 if (MainContent.Content == _boostView) _boostView.UpdateMemoryUi();
                 else if (MainContent.Content == _startupAndTweaksView) _startupAndTweaksView.LoadData();
                 else if (MainContent.Content == _hungLogView) _hungLogView.RefreshData();
+                else if (MainContent.Content == _settingsView) _settingsView.Refresh();
                 ShowNotification("Refreshed.");
+            }
+            else if (ctrl && e.Key == Key.OemComma)
+            {
+                BtnSettings_Click(BtnSettings, e);
             }
             else if (ctrl && e.Key == Key.T)
             {
@@ -557,7 +610,7 @@ namespace WinGovernor
         #region Window Controls
         private void BtnMinimize_Click(object sender, RoutedEventArgs e)
         {
-            if (ChkMinimizeToTray.IsChecked == true)
+            if (AppPreferences.MinimizeToTray)
             {
                 Hide();
             }

@@ -56,6 +56,10 @@
                     <Button x:Name="BtnTheme" Content="&#xE706;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Style="{StaticResource SecondaryButton}" Width="30" Height="30" Padding="0" FontSize="13" Margin="0,0,8,0"
                             Click="BtnTheme_Click" ToolTip="Switch Light / Dark theme (Ctrl+T)"/>
 
+                    <!-- Settings Button -->
+                    <Button x:Name="BtnSettings" Content="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Style="{StaticResource SecondaryButton}" Width="30" Height="30" Padding="0" FontSize="13" Margin="0,0,8,0"
+                            Click="BtnSettings_Click" ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings"/>
+
                     <!-- Instant Quick Clean Button -->
                     <Button x:Name="BtnQuickClean" Content="Quick Clean" Style="{StaticResource PrimaryButton}" 
                             Height="30" Padding="12,0" FontSize="12" Margin="0,0,8,0" Click="BtnQuickClean_Click"/>
@@ -149,7 +153,7 @@
                             </StackPanel>
                             <TextBlock x:Name="TxtServiceStatus" Text="Hang watchdog running" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                             <CheckBox x:Name="ChkMinimizeToTray" Content="Minimize to tray" FontSize="11" Foreground="{DynamicResource TextSecondary}"
-                                      IsChecked="True"/>
+                                      Checked="ChkMinimizeToTray_Changed" Unchecked="ChkMinimizeToTray_Changed"/>
                             <CheckBox x:Name="ChkStartWithWindows" Content="Start with Windows" FontSize="11" Foreground="{DynamicResource TextSecondary}"
                                       Margin="0,6,0,0" Checked="ChkStartWithWindows_Changed" Unchecked="ChkStartWithWindows_Changed"/>
                         </StackPanel>
@@ -176,7 +180,7 @@
 
         <!-- Hotkey Legend Footer -->
         <Border Grid.Row="2" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,1,0,0" Padding="16,0">
-            <TextBlock Text="F5 Refresh  ·  Ctrl+1..5 Tabs  ·  Ctrl+T Theme  ·  Esc Dismiss" FontSize="11"
+            <TextBlock Text="F5 Refresh  ·  Ctrl+1..5 Tabs  ·  Ctrl+, Settings  ·  Ctrl+T Theme  ·  Esc Dismiss" FontSize="11"
                        Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
         </Border>
 

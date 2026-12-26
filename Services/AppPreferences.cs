@@ -48,13 +48,19 @@ namespace WinGovernor.Services
             GetInt(root, subKeyPath, MinimizeToTrayValueName, 1) != 0;
 
         internal static void SetMinimizeToTray(RegistryKey root, string subKeyPath, bool value) =>
-            SetInt(root, subKeyPath, MinimizeToTrayValueName, value ? 1 : 0);
+            _ = TrySetMinimizeToTray(root, subKeyPath, value);
+
+        internal static bool TrySetMinimizeToTray(RegistryKey root, string subKeyPath, bool value) =>
+            TrySetInt(root, subKeyPath, MinimizeToTrayValueName, value ? 1 : 0);
 
         internal static bool GetAutoUpdate(RegistryKey root, string subKeyPath) =>
             GetInt(root, subKeyPath, AutoUpdateValueName, 1) != 0;
 
         internal static void SetAutoUpdate(RegistryKey root, string subKeyPath, bool value) =>
-            SetInt(root, subKeyPath, AutoUpdateValueName, value ? 1 : 0);
+            _ = TrySetAutoUpdate(root, subKeyPath, value);
+
+        internal static bool TrySetAutoUpdate(RegistryKey root, string subKeyPath, bool value) =>
+            TrySetInt(root, subKeyPath, AutoUpdateValueName, value ? 1 : 0);
 
         internal static int GetStorageMaxWorkers(RegistryKey root, string subKeyPath) =>
             Math.Clamp(
@@ -101,15 +107,21 @@ namespace WinGovernor.Services
             }
         }
 
-        private static void SetInt(RegistryKey root, string subKeyPath, string valueName, int value)
+        private static void SetInt(RegistryKey root, string subKeyPath, string valueName, int value) =>
+            _ = TrySetInt(root, subKeyPath, valueName, value);
+
+        internal static bool TrySetInt(RegistryKey root, string subKeyPath, string valueName, int value)
         {
             try
             {
                 using RegistryKey? key = root.CreateSubKey(subKeyPath);
-                key?.SetValue(valueName, value, RegistryValueKind.DWord);
+                if (key == null) return false;
+                key.SetValue(valueName, value, RegistryValueKind.DWord);
+                return true;
             }
             catch
             {
+                return false;
             }
         }
     }

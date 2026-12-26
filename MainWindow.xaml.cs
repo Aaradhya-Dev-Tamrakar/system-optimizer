@@ -26,6 +26,7 @@ namespace WinGovernor
         private readonly TurboBoostView _boostView;
         private readonly StartupAndTweaksView _startupAndTweaksView;
         private readonly HungLogView _hungLogView;
+        private readonly StorageView _storageView;
         private readonly FeedbackView _feedbackView;
         private string? _lastCrash = PendingCrash.Read(); // read at startup, so a crash in this run waits for the next one
 
@@ -70,7 +71,9 @@ namespace WinGovernor
             _boostView = new TurboBoostView(_ramOptimizer, _turboBoost, _cpuOptimizer);
             _startupAndTweaksView = new StartupAndTweaksView(_startupManager, _systemTweaks);
             _hungLogView = new HungLogView(_hungWatchdog);
+            _storageView = new StorageView();
             _feedbackView = new FeedbackView();
+            _storageView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnStatusNotification += (msg) => ShowNotification(msg);
             _feedbackView.OnJoinInsiderRequested += InsiderOverlay.Open;
             IsVisibleChanged += (s, e) => { AskConsentIfNeeded(); OfferCrashReport(); OfferPinTip(); };
@@ -426,6 +429,9 @@ namespace WinGovernor
                     case "Tweaks":
                         MainContent.Content = _startupAndTweaksView;
                         break;
+                    case "Storage":
+                        MainContent.Content = _storageView;
+                        break;
                     case "Feedback":
                         _feedbackView.Load();
                         MainContent.Content = _feedbackView;
@@ -513,7 +519,8 @@ namespace WinGovernor
                 (true, Key.D1 or Key.NumPad1) => NavBoost,
                 (true, Key.D2 or Key.NumPad2) => NavTweaks,
                 (true, Key.D3 or Key.NumPad3) => NavHungLog,
-                (true, Key.D4 or Key.NumPad4) => NavFeedback,
+                (true, Key.D4 or Key.NumPad4) => NavStorage,
+                (true, Key.D5 or Key.NumPad5) => NavFeedback,
                 _ => null
             };
 

@@ -123,6 +123,8 @@
                                 </Border>
                             </Grid>
                         </RadioButton>
+                        <RadioButton x:Name="NavStorage" Content="Storage" Style="{StaticResource NavRadioButton}"
+                                     Click="Nav_Click" Tag="Storage"/>
                         <RadioButton x:Name="NavFeedback" Content="Feedback &amp; Privacy" Style="{StaticResource NavRadioButton}"
                                      Click="Nav_Click" Tag="Feedback"/>
                     </StackPanel>
@@ -174,7 +176,7 @@
 
         <!-- Hotkey Legend Footer -->
         <Border Grid.Row="2" Background="{DynamicResource BgSidebar}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,1,0,0" Padding="16,0">
-            <TextBlock Text="F5 Refresh  ·  Ctrl+1..4 Tabs  ·  Ctrl+T Theme  ·  Esc Dismiss" FontSize="11"
+            <TextBlock Text="F5 Refresh  ·  Ctrl+1..5 Tabs  ·  Ctrl+T Theme  ·  Esc Dismiss" FontSize="11"
                        Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
         </Border>
 

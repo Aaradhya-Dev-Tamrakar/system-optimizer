@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
 using WinGovernor.Models;
+using WinGovernor.Services;
 using WinGovernor.Services.Storage;
 
 namespace WinGovernor.Views
@@ -110,7 +111,7 @@ namespace WinGovernor.Views
         {
             if (_isScanning) return;
 
-            options ??= new StorageScanOptions();
+            options ??= AppPreferences.BuildScanOptions();
             _isScanning = true;
             _activeScanCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 

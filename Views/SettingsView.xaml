@@ -1,0 +1,217 @@
+<UserControl x:Class="WinGovernor.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinGovernor.Controls">
+    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" controls:SmoothScroll.IsEnabled="True">
+        <StackPanel Margin="28,24" MaxWidth="980">
+            <!-- Header -->
+            <StackPanel Margin="0,0,0,20">
+                <TextBlock Text="PREFERENCES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                <TextBlock Text="Settings" FontSize="26" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+                <TextBlock Text="All preferences are stored locally under HKCU\Software\WinGovernor and stay synced across WinGovernor views."
+                           FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- 1. General & Startup -->
+            <Border Style="{StaticResource CardPanel}" Padding="20,16" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="GENERAL &amp; STARTUP" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+
+                    <!-- Theme -->
+                    <DockPanel Margin="0,0,0,14">
+                        <controls:ToggleSwitch x:Name="ToggleDarkTheme" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleDarkTheme_CheckedChanged"
+                                               AutomationProperties.Name="Dark theme"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Dark theme" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="TxtThemeState" Text="Dark appearance active (Ctrl+T to switch)."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
+
+                    <!-- Minimize to tray -->
+                    <DockPanel Margin="0,0,0,14">
+                        <controls:ToggleSwitch x:Name="ToggleMinimizeToTray" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleMinimizeToTray_CheckedChanged"
+                                               AutomationProperties.Name="Minimize to system tray"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Minimize to system tray" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Keep WinGovernor running in the background when you close or minimize the window."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
+
+                    <!-- Start with Windows -->
+                    <DockPanel Margin="0,0,0,14">
+                        <controls:ToggleSwitch x:Name="ToggleStartWithWindows" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleStartWithWindows_CheckedChanged"
+                                               AutomationProperties.Name="Start with Windows"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Start with Windows" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="TxtStartupNote" Text="Launch silently in the tray when you sign in to Windows."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
+
+                    <!-- Update channel -->
+                    <DockPanel>
+                        <Button x:Name="BtnJoinInsider" DockPanel.Dock="Right" Content="Join Insider" Style="{StaticResource SecondaryButton}"
+                                Padding="14,6" FontSize="12" VerticalAlignment="Center" Click="BtnJoinInsider_Click"
+                                AutomationProperties.Name="Join Insider update channel"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Update channel" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                <Border CornerRadius="4" Background="{DynamicResource BadgeBgDefault}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1"
+                                        Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtUpdateChannel" Text="Stable" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtUpdateChannelNote" Text="Receiving verified Stable releases."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 2. Automation & Watchdogs -->
+            <Border Style="{StaticResource CardPanel}" Padding="20,16" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="AUTOMATION &amp; WATCHDOGS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+
+                    <!-- RAM auto-clean -->
+                    <DockPanel Margin="0,0,0,14">
+                        <controls:ToggleSwitch x:Name="ToggleAutoCleanRam" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleAutoCleanRam_CheckedChanged"
+                                               AutomationProperties.Name="RAM auto-clean watchdog"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="RAM auto-clean watchdog" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Quietly trims eligible standby and background memory when pressure thresholds are reached."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
+
+                    <!-- CPU EcoQoS auto-tame -->
+                    <DockPanel Margin="0,0,0,14">
+                        <controls:ToggleSwitch x:Name="ToggleAutoTameCpu" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleAutoTameCpu_CheckedChanged"
+                                               AutomationProperties.Name="CPU EcoQoS auto-tame"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="CPU EcoQoS auto-tame" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Automatically applies Windows EcoQoS efficiency throttling to sustained background CPU hogs."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,14"/>
+
+                    <!-- Auto-kill hung apps -->
+                    <DockPanel Margin="0,0,0,10">
+                        <controls:ToggleSwitch x:Name="ToggleAutoKillHung" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               CheckedChanged="ToggleAutoKillHung_CheckedChanged"
+                                               AutomationProperties.Name="Auto-kill hung apps"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Auto-kill hung apps" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Automatically terminates unresponsive desktop processes after the timeout below."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid Margin="0,2,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="80"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Hung timeout" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <Slider x:Name="SliderAutoKillTimeout" Grid.Column="1" Minimum="5" Maximum="300" TickFrequency="5" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center" ValueChanged="SliderAutoKillTimeout_ValueChanged"
+                                AutomationProperties.Name="Hung app auto-kill timeout in seconds"/>
+                        <TextBlock x:Name="TxtAutoKillTimeout" Grid.Column="2" Text="30 s" FontSize="12" FontWeight="SemiBold"
+                                   FontFamily="Cascadia Code, Consolas, Courier New" Foreground="{DynamicResource TextPrimary}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 3. Storage Scanner -->
+            <Border Style="{StaticResource CardPanel}" Padding="20,16" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="STORAGE SCANNER" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12"/>
+
+                    <!-- Max workers -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock x:Name="TxtMaxWorkers" DockPanel.Dock="Right" Text="6 workers" FontSize="12" FontWeight="SemiBold"
+                                       FontFamily="Cascadia Code, Consolas, Courier New" Foreground="{DynamicResource TextPrimary}"/>
+                            <StackPanel>
+                                <TextBlock Text="Max worker processes" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="Parallel read-only scanner processes used by Storage preview (1–6)."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Slider x:Name="SliderMaxWorkers" Grid.Row="1" Minimum="1" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True"
+                                ValueChanged="SliderMaxWorkers_ValueChanged"
+                                AutomationProperties.Name="Maximum storage scanner worker processes"/>
+                    </Grid>
+
+                    <!-- Per-worker timeout -->
+                    <Grid Margin="0,0,0,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock x:Name="TxtWorkerTimeout" DockPanel.Dock="Right" Text="120 s (2.0 min)" FontSize="12" FontWeight="SemiBold"
+                                       FontFamily="Cascadia Code, Consolas, Courier New" Foreground="{DynamicResource TextPrimary}"/>
+                            <StackPanel>
+                                <TextBlock Text="Per-worker timeout" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="Maximum time each worker process may scan before stopping with partial metadata (30–600 s)."
+                                           FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Slider x:Name="SliderWorkerTimeout" Grid.Row="1" Minimum="30" Maximum="600" TickFrequency="15" IsSnapToTickEnabled="True"
+                                ValueChanged="SliderWorkerTimeout_ValueChanged"
+                                AutomationProperties.Name="Storage scanner per-worker timeout in seconds"/>
+                    </Grid>
+
+                    <!-- Read-only safety exclusions -->
+                    <Border Background="{DynamicResource BgCardSubtle}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1" CornerRadius="6" Padding="14,10">
+                        <StackPanel>
+                            <TextBlock Text="Safety exclusions (read-only policy)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtSafetySummary" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                                       Text="Skips hidden, system, reparse/symlink, offline, and encrypted entries; sensitive credential, token, key, certificate, vault, and recovery names; protected OS/user directories (Windows, AppData, ProgramData, Users, System Volume Information); and source-code folders."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 4. AI Advisor (placeholder for #174) -->
+            <Border Style="{StaticResource CardPanel}" Padding="20,16" Margin="0,0,0,8">
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" CornerRadius="4" Background="{DynamicResource BadgeBgDefault}" BorderBrush="{DynamicResource BorderCard}"
+                            BorderThickness="1" Padding="10,4" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <TextBlock Text="Planned (#174)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="AI ADVISOR (OPTIONAL)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
+                        <TextBlock Text="Coming in a later update" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock Text="Optional bring-your-own-key advisor for explaining Unknown storage groups is tracked in issue #174. Normal scans remain 100% local, deterministic, and make zero network requests."
+                                   FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

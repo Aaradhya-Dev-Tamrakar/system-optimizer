@@ -2,8 +2,10 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using WinGovernor.Models;
 using WinGovernor.Native;
+using WinGovernor.Services;
 using WinGovernor.Views;
 
 namespace WinGovernor.Tests;
@@ -116,6 +118,39 @@ public sealed class StorageViewTests : IDisposable
         });
 
         Assert.Equal(before, SnapshotFixture(_root));
+    }
+
+    [Fact]
+    public void Preview_scan_uses_configured_worker_count_from_preferences()
+    {
+        string testKey = $@"Software\WinGovernor.Tests.{Guid.NewGuid():N}";
+        string proj = Path.Combine(_root, "prefs-proj");
+        string subA = Path.Combine(proj, "a");
+        string subB = Path.Combine(proj, "b");
+        Directory.CreateDirectory(subA);
+        Directory.CreateDirectory(subB);
+        File.WriteAllBytes(Path.Combine(subA, "a.bin"), new byte[128]);
+        File.WriteAllBytes(Path.Combine(subB, "b.bin"), new byte[128]);
+
+        try
+        {
+            AppPreferences.SetStorageMaxWorkers(Registry.CurrentUser, testKey, 1);
+            AppPreferences.SetStorageWorkerTimeoutSeconds(Registry.CurrentUser, testKey, 60);
+            StorageScanOptions options = AppPreferences.BuildScanOptions(Registry.CurrentUser, testKey);
+
+            RunOnStaThread(async () =>
+            {
+                var view = new StorageView();
+                await view.RunPreviewScanAsync(proj, options);
+
+                var workersText = Assert.IsType<TextBlock>(view.FindName("TxtWorkersUsed")).Text;
+                Assert.Equal("1", workersText);
+            });
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(testKey, throwOnMissingSubKey: false);
+        }
     }
 
     private static void RunOnStaThread(Func<Task> action)

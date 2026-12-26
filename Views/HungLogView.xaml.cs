@@ -109,6 +109,18 @@ namespace WinGovernor.Views
 
         public async void RefreshData()
         {
+            bool wasInitializing = _isInitializing;
+            _isInitializing = true;
+            try
+            {
+                ChkAutoKill.IsChecked = _watchdog.AutoKillEnabled;
+                SetComboBoxToTimeout(_watchdog.AutoKillTimeoutSeconds);
+            }
+            finally
+            {
+                _isInitializing = wasInitializing;
+            }
+
             try
             {
                 string filter = TxtSearchLog.Text.Trim();

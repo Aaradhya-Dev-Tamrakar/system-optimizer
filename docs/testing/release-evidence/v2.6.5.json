@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "version": "2.6.5",
+  "candidateCommitSha": "589bcaca6328148069b57198b13c0f04343c215e",
+  "artifacts": {
+    "win-x64": {
+      "filename": "WinGovernor.exe",
+      "sha256": "6ca4eea2d75b981bcc1c0d715720cd0014b59f53db63cd34066150f16e27e162"
+    },
+    "win-x86": {
+      "filename": "WinGovernor-x86.exe",
+      "sha256": "ecce2af24d999ef2cc2068c1e7d2aa3ff9f9b6131c228ae0f0b7f54d91ca6bd7"
+    }
+  },
+  "evidence": [
+    {
+      "environmentType": "vm",
+      "environmentId": "win11-x64-vm",
+      "architecture": "x64",
+      "osEdition": "Windows 11 Pro",
+      "osBuild": "26300.9457",
+      "artifactSha256": "6ca4eea2d75b981bcc1c0d715720cd0014b59f53db63cd34066150f16e27e162",
+      "testedAtUtc": "2026-12-26T14:39:16Z",
+      "scenarios": [
+        "clean-install-acl",
+        "autostart-sign-in",
+        "update-rollback",
+        "tweak-apply-revert",
+        "turbo-boost-recovery",
+        "hardware-skip",
+        "telemetry-consent-privacy"
+      ],
+      "smokeChecks": {
+        "storageViewReadOnly": true,
+        "unifiedSettingsPersistence": true,
+        "quietUninstallExitCode": 0,
+        "diagnosticsCli": "skipped_not_bundled"
+      },
+      "status": "pass",
+      "recoveryVerified": true,
+      "noCrashOrDataLoss": true,
+      "issueRef": "#141"
+    },
+    {
+      "environmentType": "physical",
+      "environmentId": "win11-x64-laptop-26300",
+      "architecture": "x64",
+      "osEdition": "Windows 11 Home Single Language",
+      "osBuild": "26300.10251",
+      "artifactSha256": "6ca4eea2d75b981bcc1c0d715720cd0014b59f53db63cd34066150f16e27e162",
+      "testedAtUtc": "2026-12-26T14:13:45Z",
+      "scenarios": [
+        "tweak-apply-revert",
+        "turbo-boost-recovery",
+        "hardware-skip",
+        "telemetry-consent-privacy"
+      ],
+      "smokeChecks": {
+        "storageViewReadOnly": true,
+        "unifiedSettingsPersistence": true,
+        "diagnosticsCli": "skipped_not_bundled"
+      },
+      "status": "pass",
+      "recoveryVerified": true,
+      "noCrashOrDataLoss": true,
+      "issueRef": "#140"
+    }
+  ]
+}

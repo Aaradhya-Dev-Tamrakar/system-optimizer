@@ -6,10 +6,10 @@ Generated from [`docs/testing/compatibility-matrix.json`](compatibility-matrix.j
 
 | Status | Count |
 | --- | --- |
-| Pass | 0 |
+| Pass | 11 |
 | Fail | 0 |
 | Skipped (Unsupported) | 0 |
-| Untested | 36 |
+| Untested | 25 |
 
 ## Target environments
 
@@ -24,12 +24,12 @@ Generated from [`docs/testing/compatibility-matrix.json`](compatibility-matrix.j
 
 | Feature | Tracking | `win11-x64-vm` | `win11-x64-laptop-26300` | `win10-22h2-x64-vm` | `win10-x86-vm` |
 | --- | --- | --- | --- | --- | --- |
-| **Clean install and ACL protection** (`clean-install-acl`) | #141 | Untested | Untested | Untested | Untested |
-| **Autostart task and sign-in** (`autostart-sign-in`) | #139 / #141 | Untested | Untested | Untested | Untested |
-| **In-app update and rollback** (`update-rollback`) | #119 / #141 | Untested | Untested | Untested | Untested |
+| **Clean install and ACL protection** (`clean-install-acl`) | #141 | Pass (2.6.5) | Untested | Untested | Untested |
+| **Autostart task and sign-in** (`autostart-sign-in`) | #139 / #141 | Pass (2.6.5) | Untested | Untested | Untested |
+| **In-app update and rollback** (`update-rollback`) | #119 / #141 | Pass (2.6.5) | Untested | Untested | Untested |
 | **Quiet and interactive uninstall** (`uninstall-revert`) | #115 | Untested | Untested | Untested | Untested |
-| **Tweak apply and snapshot revert** (`tweak-apply-revert`) | #141 | Untested | Untested | Untested | Untested |
-| **Turbo Boost and service crash recovery** (`turbo-boost-recovery`) | #141 | Untested | Untested | Untested | Untested |
-| **Hardware-specific skip behavior** (`hardware-skip`) | #141 | Untested | Untested | Untested | Untested |
+| **Tweak apply and snapshot revert** (`tweak-apply-revert`) | #141 | Pass (2.6.5) | Pass (2.6.5) | Untested | Untested |
+| **Turbo Boost and service crash recovery** (`turbo-boost-recovery`) | #141 | Pass (2.6.5) | Pass (2.6.5) | Untested | Untested |
+| **Hardware-specific skip behavior** (`hardware-skip`) | #141 | Pass (2.6.5) | Pass (2.6.5) | Untested | Untested |
 | **Diagnostics CLI and MCP** (`diagnostics-cli-mcp`) | #138 / #141 | Untested | Untested | Untested | Untested |
-| **Telemetry consent and redaction** (`telemetry-consent-privacy`) | #140 / #141 | Untested | Untested | Untested | Untested |
+| **Telemetry consent and redaction** (`telemetry-consent-privacy`) | #140 / #141 | Pass (2.6.5) | Pass (2.6.5) | Untested | Untested |
